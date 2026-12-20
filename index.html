@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="mr" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1020">
+<title>RT Agent</title>
+<style>
+  :root{
+    --bg:#0b1020; --card:#141b30; --card2:#0f1730; --line:#24304f;
+    --text:#eef2ff; --muted:#9aa7c7; --accent:#6c8cff; --accent2:#38d39f;
+    --danger:#ff6b7a; --msg-size:15px;
+  }
+  html[data-theme="light"]{
+    --bg:#f4f6fb; --card:#ffffff; --card2:#eef2fb; --line:#d9e1f2;
+    --text:#0d1630; --muted:#5b6a8a; --danger:#d23c4d;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0; padding:0; background:var(--bg); color:var(--text);}
+  body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Devanagari","Noto Sans",sans-serif; font-size:16px; line-height:1.5;}
+  [hidden]{display:none !important;}
+  .app{max-width:720px; margin:0 auto; min-height:100vh; padding:0 14px 96px;}
+  header.top{position:sticky; top:0; z-index:10; background:linear-gradient(180deg,var(--bg) 78%,rgba(11,16,32,0.85)); padding:14px 2px 10px;}
+  html[data-theme="light"] header.top{background:linear-gradient(180deg,var(--bg) 78%,rgba(244,246,251,0.85));}
+  .brand{display:flex; align-items:center; gap:10px;}
+  .logo{width:38px; height:38px; border-radius:12px; background:linear-gradient(135deg,#6c8cff,#38d39f); display:flex; align-items:center; justify-content:center; font-weight:800; color:#081022; letter-spacing:0.5px;}
+  .brand h1{font-size:20px; margin:0; font-weight:700;}
+  .brand small{display:block; color:var(--muted); font-size:12px; font-weight:400;}
+  section.tab{display:block; margin-top:12px;}
+  section.tab[hidden]{display:none;}
+  .card{background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px; margin-bottom:14px;}
+  .card h2{font-size:17px; margin:0 0 6px;}
+  .card h3{font-size:15px; margin:0 0 8px; font-weight:600;}
+  .muted{color:var(--muted); font-size:13px;}
+  label.field{display:block; font-size:13px; color:var(--muted); margin:12px 0 6px;}
+  input[type=text], input[type=url], input[type=password], input[type=number], textarea, select{
+    width:100%; background:var(--card2); color:var(--text); border:1px solid var(--line);
+    border-radius:12px; padding:12px; font-size:16px; font-family:inherit; outline:none;
+  }
+  input:focus, textarea:focus, select:focus{border-color:var(--accent);}
+  textarea{min-height:84px; resize:vertical;}
+  input[type=file]{width:100%; color:var(--muted); font-size:14px; background:var(--card2); border:1px dashed var(--line); border-radius:12px; padding:10px;}
+  input[type=range]{width:100%; accent-color:var(--accent);}
+  input[type=checkbox]{width:20px; height:20px; accent-color:var(--accent);}
+  .btn{display:inline-flex; align-items:center; justify-content:center; gap:6px; background:linear-gradient(135deg,#6c8cff,#5a78ff); color:#fff; border:none; border-radius:12px; padding:12px 18px; font-size:15px; font-weight:700; font-family:inherit; cursor:pointer;}
+  .btn:active{transform:scale(0.98);}
+  .btn[disabled]{opacity:0.55;}
+  .btn.ghost{background:var(--card2); color:var(--text); border:1px solid var(--line);}
+  .btn.green{background:linear-gradient(135deg,#38d39f,#22b886); color:#052218;}
+  .btn.small{padding:8px 12px; font-size:13px; border-radius:10px;}
+  .btn.danger{background:transparent; color:var(--danger); border:1px solid rgba(255,107,122,0.45);}
+  .row{display:flex; gap:10px; align-items:center;}
+  .row > *{min-width:0;}
+  .row input{flex:1;}
+  .grid2{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+  .empty{color:var(--muted); font-size:13px; padding:8px 0;}
+
+  /* चॅट (होम) */
+  .no-key-banner{background:var(--card2); border:1px dashed var(--line); color:var(--muted); font-size:12.5px; border-radius:12px; padding:8px 12px; margin-bottom:10px;}
+  .chat-list{display:flex; flex-direction:column; gap:12px; padding-bottom:4px;}
+  .msg{display:flex; flex-direction:column;}
+  .msg.user{align-items:flex-end;}
+  .msg.bot{align-items:flex-start;}
+  .bubble{padding:11px 14px; border-radius:16px; white-space:pre-wrap; word-break:break-word; font-size:var(--msg-size); line-height:1.55; max-width:100%;}
+  .msg.user .bubble{background:linear-gradient(135deg,#6c8cff,#5a78ff); color:#fff; border-bottom-right-radius:6px; max-width:88%;}
+  .msg.bot .bubble{background:var(--card); border:1px solid var(--line); border-bottom-left-radius:6px; max-width:94%;}
+  .msg.bot.typing .bubble{color:var(--muted); font-style:italic;}
+  .msg-actions{display:flex; gap:8px; margin-top:6px; flex-wrap:wrap;}
+  .act-btn{background:var(--card2); border:1px solid var(--line); color:var(--muted); border-radius:999px; padding:5px 13px; font-size:12px; font-family:inherit; cursor:pointer;}
+  .act-btn:active{transform:scale(0.97);}
+  .tag{font-size:11px; color:var(--muted); margin-top:4px;}
+  .composer{position:sticky; bottom:66px; z-index:5; background:var(--bg); padding:8px 0 10px; margin-top:8px; border-top:1px solid var(--line); display:flex; gap:8px; align-items:flex-end;}
+  .composer textarea{flex:1; min-height:46px; max-height:120px; resize:none; border-radius:14px; padding:11px 12px;}
+  .composer .btn{border-radius:14px; padding:12px 16px; flex:none;}
+
+  /* व्हिडिओ */
+  .thumbs{display:flex; flex-wrap:wrap; gap:8px; margin-top:10px;}
+  .thumbs img{width:64px; height:64px; object-fit:cover; border-radius:10px; border:1px solid var(--line);}
+  .stage{display:flex; flex-direction:column; align-items:center; gap:10px; margin-top:12px;}
+  canvas#preview{width:180px; height:320px; max-width:60vw; border-radius:14px; background:#000; border:1px solid var(--line);}
+  video#result{width:100%; max-width:230px; border-radius:14px; background:#000; border:1px solid var(--line);}
+
+  /* ब्राउझर */
+  .frame-wrap{position:relative; margin-top:12px; border-radius:12px; overflow:hidden; border:1px solid var(--line); background:#fff;}
+  iframe#frame{display:block; width:100%; height:66vh; border:0; background:#fff;}
+  .frame-loading{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; background:rgba(11,16,32,0.88); color:#eef2ff; font-size:14px;}
+
+  /* सेटिंग्ज */
+  .key-item{display:flex; flex-direction:column; gap:6px; background:var(--card2); border:1px solid var(--line); border-radius:12px; padding:10px 12px; margin-top:8px;}
+  .key-item .kt{display:flex; justify-content:space-between; align-items:center; gap:8px;}
+  .key-item .kname{font-weight:700; font-size:14px;}
+  .key-item .kmeta{color:var(--muted); font-size:12px; word-break:break-all;}
+  .key-item .kacts{display:flex; gap:6px; flex-wrap:wrap; align-items:center;}
+  .chip-btn{background:var(--card); border:1px solid var(--line); color:var(--text); border-radius:8px; padding:5px 10px; font-size:12px; font-family:inherit; cursor:pointer;}
+  .chip-btn.danger{color:var(--danger);}
+  .key-status{font-size:12px; color:var(--muted);}
+  .qa-item{background:var(--card2); border:1px solid var(--line); border-radius:12px; padding:10px 12px; margin-top:8px; display:flex; gap:10px; align-items:flex-start;}
+  .qa-item .txt{flex:1; min-width:0;}
+  .qa-item .qq{font-weight:600; font-size:14px; word-break:break-word;}
+  .qa-item .aa{color:var(--muted); font-size:13px; white-space:pre-wrap; word-break:break-word; margin-top:2px;}
+  .switch-row{display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:14px;}
+  .switch-row label{font-size:14px;}
+  .val{color:var(--accent); font-weight:700;}
+
+  footer.foot{color:var(--muted); font-size:12.5px; text-align:center; margin:20px 0 6px; letter-spacing:0.2px;}
+
+  /* bottom nav */
+  .bottom-nav{position:fixed; left:0; right:0; bottom:0; z-index:20; background:var(--card); border-top:1px solid var(--line); display:flex; gap:4px; padding:6px 8px calc(8px + env(safe-area-inset-bottom)); max-width:720px; margin:0 auto;}
+  .bottom-nav button{flex:1; background:transparent; border:none; color:var(--muted); font-family:inherit; font-size:12.5px; font-weight:700; padding:9px 2px; border-radius:10px; cursor:pointer;}
+  .bottom-nav button.active{color:#fff; background:linear-gradient(135deg,#6c8cff,#5a78ff);}
+
+  .toast{position:fixed; left:50%; bottom:84px; transform:translate(-50%,20px); background:#1c2644; color:#eef2ff; border:1px solid #2b3a63; padding:10px 16px; border-radius:999px; font-size:14px; opacity:0; pointer-events:none; transition:opacity .2s, transform .2s; z-index:50; max-width:90vw; text-align:center;}
+  .toast.show{opacity:1; transform:translate(-50%,0);}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <div class="logo">RT</div>
+      <div>
+        <h1>RT Agent</h1>
+        <small>तुमचं फोनवरचं AI एजंट</small>
+      </div>
+    </div>
+  </header>
+
+  <!-- ================= होम: चॅट ================= -->
+  <section class="tab" id="tab-chat">
+    <div class="no-key-banner" id="noKeyBanner" hidden>API की जोडलेली नाही — सध्या उत्तरं साठवलेल्या प्रश्न-उत्तरांतून येतात. सेटिंग्जमध्ये तुमची की जोडा.</div>
+    <div class="chat-list" id="chatMessages"></div>
+    <div class="composer">
+      <textarea id="chatInput" rows="1" placeholder="काहीही विचारा…"></textarea>
+      <button type="button" class="btn" id="chatSendBtn">पाठवा</button>
+    </div>
+  </section>
+
+  <!-- ================= व्हिडिओ बनव ================= -->
+  <section class="tab" id="tab-video" hidden>
+    <div class="card">
+      <h2>व्हिडिओ बनव</h2>
+      <div class="muted">फोटो, शब्द आणि गाणं निवडा. उभा व्हिडिओ (720×1280) तयार होऊन इथेच दिसेल.</div>
+
+      <label class="field" for="photoInput">१. फोटो निवडा (एकापेक्षा जास्त निवडू शकता)</label>
+      <input type="file" id="photoInput" accept="image/*" multiple>
+      <div class="muted" id="photoCount" style="margin-top:6px;">0 फोटो निवडले</div>
+      <div class="thumbs" id="thumbs"></div>
+
+      <label class="field" for="videoText">२. व्हिडिओवरचे शब्द (ऐच्छिक)</label>
+      <textarea id="videoText" placeholder="उदा. माझा पहिला व्हिडिओ"></textarea>
+
+      <label class="field" for="songInput">३. गाणं निवडा (ऐच्छिक)</label>
+      <input type="file" id="songInput" accept="audio/*">
+      <div class="muted" id="songName" style="margin-top:6px;">गाणं निवडलेलं नाही</div>
+
+      <label class="field" for="secPer">४. प्रत्येक फोटो किती सेकंद?</label>
+      <select id="secPer">
+        <option value="1">1 सेकंद</option>
+        <option value="2">2 सेकंद</option>
+        <option value="3" selected>3 सेकंद</option>
+        <option value="4">4 सेकंद</option>
+        <option value="5">5 सेकंद</option>
+        <option value="6">6 सेकंद</option>
+      </select>
+
+      <div style="margin-top:14px;">
+        <button type="button" class="btn green" id="makeVideoBtn">व्हिडिओ बनव</button>
+      </div>
+      <div class="muted" id="videoStatus" style="margin-top:10px;"></div>
+
+      <div class="stage" id="stage" hidden>
+        <canvas id="preview" width="720" height="1280"></canvas>
+      </div>
+
+      <div class="stage" id="resultStage" hidden>
+        <video id="result" controls playsinline></video>
+        <button type="button" class="btn" id="downloadBtn">डाउनलोड करा</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= ब्राउझर ================= -->
+  <section class="tab" id="tab-browser" hidden>
+    <div class="card">
+      <h2>ब्राउझर</h2>
+      <div class="muted">पत्ता लिहा आणि आतल्या ब्राउझरमध्ये उघडा.</div>
+      <label class="field" for="urlInput">पत्ता (URL)</label>
+      <div class="row">
+        <input type="url" id="urlInput" placeholder="उदा. example.com" autocomplete="off" autocapitalize="off" spellcheck="false">
+        <button type="button" class="btn" id="openUrlBtn">उघडा</button>
+      </div>
+      <div style="margin-top:10px;">
+        <button type="button" class="btn ghost small" id="openExternalBtn">बाहेर उघडा</button>
+      </div>
+      <div class="frame-wrap">
+        <iframe id="frame" title="ब्राउझर" referrerpolicy="no-referrer"></iframe>
+        <div class="frame-loading" id="frameLoading">पत्ता लिहून “उघडा” दाबा</div>
+      </div>
+      <div class="muted" style="margin-top:8px;">काही साइट्स इथे उघडत नाहीत (त्यांची परवानगी नसते). तशा वेळी “बाहेर उघडा” दाबा — ती फोनच्या ब्राउझरमध्ये उघडेल.</div>
+    </div>
+  </section>
+
+  <!-- ================= सेटिंग्ज ================= -->
+  <section class="tab" id="tab-settings" hidden>
+
+    <div class="card">
+      <h2>API की (तुमच्या स्वतःच्या)</h2>
+      <div class="muted">तुमच्या OpenAI-सारख्या API की इथे जोडा. 10 पर्यंत की ठेवता येतात; एक की चालली नाही तर पुढची आपोआप वापरली जाते. की फक्त या फोनमध्ये (localStorage) राहतात आणि फक्त तुम्ही दिलेल्या पत्त्यावरच पाठवल्या जातात.</div>
+
+      <label class="field" for="keyPreset">प्रोव्हायडर निवडा (Base URL व Model भरून येतील)</label>
+      <select id="keyPreset">
+        <option value="">— स्वतः भरा —</option>
+        <option value="openai">OpenAI</option>
+        <option value="openrouter">OpenRouter</option>
+        <option value="groq">Groq</option>
+        <option value="deepseek">DeepSeek</option>
+        <option value="gemini">Google Gemini (OpenAI-सारखं)</option>
+        <option value="mistral">Mistral</option>
+        <option value="together">Together AI</option>
+      </select>
+
+      <div class="grid2">
+        <div>
+          <label class="field" for="keyLabel">नाव</label>
+          <input type="text" id="keyLabel" placeholder="उदा. OpenAI">
+        </div>
+        <div>
+          <label class="field" for="keyModel">Model</label>
+          <input type="text" id="keyModel" placeholder="उदा. gpt-4o-mini" autocomplete="off">
+        </div>
+      </div>
+      <label class="field" for="keyBaseUrl">Base URL (OpenAI-सारखा /chat/completions पत्ता)</label>
+      <input type="url" id="keyBaseUrl" placeholder="https://api.openai.com/v1" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <label class="field" for="keyValue">API Key</label>
+      <input type="password" id="keyValue" placeholder="sk-..." autocomplete="off">
+      <div style="margin-top:12px; display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+        <button type="button" class="btn" id="keyAddBtn">की जोडा</button>
+        <span class="muted" id="keyCount">0 / 10 की</span>
+      </div>
+
+      <div id="keyList"></div>
+    </div>
+
+    <div class="card">
+      <h2>चॅट सेटिंग्ज</h2>
+      <label class="field" for="setSystemPrompt">AI ला दिशा (System prompt)</label>
+      <textarea id="setSystemPrompt"></textarea>
+
+      <div class="grid2">
+        <div>
+          <label class="field" for="setLang">उत्तराची भाषा</label>
+          <select id="setLang">
+            <option value="mr">मराठी</option>
+            <option value="hi">हिंदी</option>
+            <option value="en">English</option>
+          </select>
+        </div>
+        <div>
+          <label class="field" for="setHistory">आठवणीत ठेवायचे संदेश</label>
+          <select id="setHistory">
+            <option value="4">4</option>
+            <option value="8">8</option>
+            <option value="12">12</option>
+            <option value="20">20</option>
+          </select>
+        </div>
+      </div>
+
+      <label class="field" for="setTemp">Temperature (किती मोकळं उत्तर): <span class="val" id="tempVal">0.7</span></label>
+      <input type="range" id="setTemp" min="0" max="1" step="0.1" value="0.7">
+
+      <label class="field" for="setMaxTokens">जास्तीत जास्त लांबी (max tokens)</label>
+      <input type="number" id="setMaxTokens" min="100" max="4000" step="50" value="800">
+
+      <div class="switch-row">
+        <label for="setAutoSpeak">उत्तर आल्यावर लगेच ऐकवा</label>
+        <input type="checkbox" id="setAutoSpeak">
+      </div>
+
+      <label class="field" for="setSpeechRate">ऐकण्याचा वेग: <span class="val" id="rateVal">1</span></label>
+      <input type="range" id="setSpeechRate" min="0.5" max="2" step="0.1" value="1">
+
+      <div style="margin-top:14px;">
+        <button type="button" class="btn" id="saveChatSettingsBtn">सेटिंग्ज जतन करा</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>दिसणं</h2>
+      <div class="grid2">
+        <div>
+          <label class="field" for="setTheme">थीम</label>
+          <select id="setTheme">
+            <option value="dark">गडद</option>
+            <option value="light">फिकट</option>
+            <option value="system">फोननुसार</option>
+          </select>
+        </div>
+        <div>
+          <label class="field" for="setFontSize">अक्षरांचा आकार</label>
+          <select id="setFontSize">
+            <option value="small">लहान</option>
+            <option value="normal">सामान्य</option>
+            <option value="large">मोठं</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>प्रश्न-उत्तर संग्रह</h2>
+      <div class="muted">API की नसेल (किंवा की चालत नसेल) तेव्हा उत्तरं यातून मिळतात. प्रश्न जसा लिहाल तसाच विचारा — उदा. “नमस्कार” लिहिलं की याचं उत्तर येईल.</div>
+      <div class="muted" id="qaCount" style="margin-top:8px;">एकूण 0</div>
+
+      <label class="field" for="qaNewQ">नवीन प्रश्न</label>
+      <input type="text" id="qaNewQ" placeholder="उदा. नमस्कार" autocomplete="off">
+      <label class="field" for="qaNewA">उत्तर</label>
+      <textarea id="qaNewA" placeholder="याचं उत्तर इथे लिहा"></textarea>
+      <div style="margin-top:12px;">
+        <button type="button" class="btn" id="qaSaveBtn">साठवा</button>
+      </div>
+
+      <div id="qaList" style="margin-top:10px;"></div>
+    </div>
+
+    <div class="card">
+      <h2>डेटा</h2>
+      <div class="muted">सगळा डेटा या फोनमध्येच राहतो. खालून काढू किंवा निर्यात करू शकता.</div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:12px;">
+        <button type="button" class="btn ghost small" id="exportChatBtn">चॅट निर्यात (TXT)</button>
+        <button type="button" class="btn ghost small" id="exportQaBtn">प्रश्न-उत्तरं निर्यात (JSON)</button>
+        <button type="button" class="btn ghost small" id="importQaBtn">प्रश्न-उत्तरं आयात (JSON)</button>
+        <input type="file" id="importQaFile" accept=".json,application/json" hidden>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;">
+        <button type="button" class="btn danger small" id="clearChatBtn">चॅट इतिहास काढा</button>
+        <button type="button" class="btn danger small" id="resetSettingsBtn">सेटिंग्ज रीसेट करा</button>
+        <button type="button" class="btn danger small" id="clearAllBtn">सगळा डेटा काढा</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>ॲपबद्दल</h2>
+      <div class="muted">RT Agent — आवृत्ती 1.0</div>
+      <div class="muted" style="margin-top:4px;">Made by Rohan Thakare</div>
+      <div class="muted" style="margin-top:4px;">तुमची की, चॅट आणि प्रश्न-उत्तरं फक्त या फोनमध्ये साठवली जातात.</div>
+    </div>
+  </section>
+
+  <footer class="foot">Made by Rohan Thakare</footer>
+</div>
+
+<nav class="bottom-nav" id="bottomNav">
+  <button type="button" data-tab="chat" class="active">चॅट</button>
+  <button type="button" data-tab="video">व्हिडिओ</button>
+  <button type="button" data-tab="browser">ब्राउझर</button>
+  <button type="button" data-tab="settings">सेटिंग्ज</button>
+</nav>
+
+<div class="toast" id="toast"></div>
+
+<script src="app-core.js"></script>
+<script src="app-tools.js"></script>
+</body>
+</html>
