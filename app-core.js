@@ -19,50 +19,29 @@
   }
   RT.toast = toast;
 
-  // ---------- tabs (bottom nav) ----------
-  var TABS = ['chat', 'video', 'browser', 'settings'];
-  var navButtons = $('bottomNav').querySelectorAll('button');
+  // ---------- दोन पडदे: चॅट आणि सेटिंग्ज ----------
+  var TABS = ['chat', 'settings'];
   function showTab(name){
     if (TABS.indexOf(name) < 0) name = 'chat';
-    Array.prototype.forEach.call(navButtons, function(b){
-      b.classList.toggle('active', b.getAttribute('data-tab') === name);
-    });
     TABS.forEach(function(t){ $('tab-' + t).hidden = (t !== name); });
-    if (name === 'chat') setTimeout(scrollChatToBottom, 30);
+    var isChat = name === 'chat';
+    $('menuBtn').hidden = !isChat;
+    $('backBtn').hidden = isChat;
+    $('topActions').style.visibility = isChat ? '' : 'hidden';
+    if (isChat) setTimeout(scrollChatToBottom, 30);
   }
   RT.showTab = showTab;
-  Array.prototype.forEach.call(navButtons, function(btn){
-    btn.addEventListener('click', function(){ showTab(btn.getAttribute('data-tab')); });
-  });
 
-  // ---------- top bar, drawer, sheet ----------
   $('menuBtn').addEventListener('click', function(){ $('drawerOverlay').hidden = false; });
+  $('backBtn').addEventListener('click', function(){ showTab('chat'); });
   $('drawerOverlay').addEventListener('click', function(ev){
-    if (ev.target === $('drawerOverlay')) $('drawerOverlay').hidden = true;
-    else if (ev.target.closest && ev.target.closest('button[data-nav]')){
-      var tab = ev.target.closest('button[data-nav]').getAttribute('data-nav');
-      $('drawerOverlay').hidden = true;
-      showTab(tab);
-    }
-  });
-
-  function openSheet(){ $('sheetOverlay').hidden = false; }
-  function closeSheet(){ $('sheetOverlay').hidden = true; }
-  $('plusBtn').addEventListener('click', openSheet);
-  $('sheetOverlay').addEventListener('click', function(ev){
-    var btn = ev.target.closest ? ev.target.closest('button[data-sheet]') : null;
+    if (ev.target === $('drawerOverlay')){ $('drawerOverlay').hidden = true; return; }
+    var btn = ev.target.closest ? ev.target.closest('button[data-nav]') : null;
     if (btn){
-      var act = btn.getAttribute('data-sheet');
-      closeSheet();
-      if (act === 'newchat') newChat();
-      else if (act === 'video' || act === 'browser') showTab(act);
-      else if (act === 'qa'){ showTab('settings'); setTimeout(function(){ var el = $('qaNewQ'); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'center' }); }, 60); }
-      else if (act === 'settings') showTab('settings');
-      return;
+      $('drawerOverlay').hidden = true;
+      showTab(btn.getAttribute('data-nav'));
     }
-    if (ev.target === $('sheetOverlay')) closeSheet();
   });
-
   $('profileBtn').addEventListener('click', function(){ showTab('settings'); });
 
   function newChat(){
@@ -74,103 +53,56 @@
   }
   $('newChatBtn').addEventListener('click', newChat);
 
-  // ---------- सेटिंग्ज ----------
+  // ---------- सेटिंग्ज: फक्त भाषा ----------
   var SETTINGS_KEY = 'rtagent_settings_v1';
-  var DEFAULT_SETTINGS = {
-    systemPrompt: 'तू RT Agent आहेस — रोहनचा मराठी AI सहाय्यक. उत्तरं मराठीत, सोप्या आणि मुद्देसूद शब्दांत दे.',
-    language: 'mr',
-    temperature: 0.7,
-    maxTokens: 800,
-    historyCount: 8,
-    autoSpeak: false,
-    speechRate: 1,
-    theme: 'light',
-    fontSize: 'normal'
-  };
+  var LANGS = ['mr', 'hi', 'en'];
+  var DEFAULT_SETTINGS = { language: 'mr' };
   var settings = {};
 
   function loadSettings(){
-    settings = {};
     var saved = {};
     try { saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}') || {}; } catch(e){ saved = {}; }
-    Object.keys(DEFAULT_SETTINGS).forEach(function(k){
-      settings[k] = (saved[k] !== undefined && saved[k] !== null) ? saved[k] : DEFAULT_SETTINGS[k];
-    });
-    settings.temperature = Math.min(1, Math.max(0, Number(settings.temperature) || 0.7));
-    settings.maxTokens = Math.min(4000, Math.max(50, Number(settings.maxTokens) || 800));
-    settings.historyCount = Number(settings.historyCount) || 8;
-    settings.speechRate = Math.min(2, Math.max(0.5, Number(settings.speechRate) || 1));
-    settings.autoSpeak = !!settings.autoSpeak;
+    var lang = String(saved.language || DEFAULT_SETTINGS.language);
+    settings = { language: LANGS.indexOf(lang) >= 0 ? lang : DEFAULT_SETTINGS.language };
   }
   function saveSettings(){
     try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); }
     catch(e){ toast('सेटिंग्ज साठवता आल्या नाहीत'); }
   }
   RT.getSettings = function(){ return settings; };
+  RT.getLanguage = function(){ return settings.language; };
 
-  function applyTheme(){
-    var t = settings.theme;
-    if (t === 'system'){
-      t = (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
-    }
-    document.documentElement.setAttribute('data-theme', t === 'dark' ? 'dark' : 'light');
-    var meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', t === 'dark' ? '#0b1020' : '#f5f6fb');
+  function renderLang(){
+    var btns = $('langSeg').querySelectorAll('button[data-lang]');
+    Array.prototype.forEach.call(btns, function(b){
+      b.classList.toggle('active', b.getAttribute('data-lang') === settings.language);
+    });
   }
-  function applyFont(){
-    var map = { small: '14px', normal: '15px', large: '17px' };
-    document.documentElement.style.setProperty('--msg-size', map[settings.fontSize] || '15px');
-  }
-  function fillSettingsForm(){
-    $('setSystemPrompt').value = settings.systemPrompt;
-    $('setLang').value = settings.language;
-    $('setTemp').value = settings.temperature;
-    $('tempVal').textContent = String(settings.temperature);
-    $('setMaxTokens').value = settings.maxTokens;
-    $('setHistory').value = String(settings.historyCount);
-    $('setAutoSpeak').checked = !!settings.autoSpeak;
-    $('setSpeechRate').value = settings.speechRate;
-    $('rateVal').textContent = String(settings.speechRate);
-    $('setTheme').value = settings.theme;
-    $('setFontSize').value = settings.fontSize;
-  }
-  RT.fillSettingsForm = fillSettingsForm;
-  RT.applyTheme = applyTheme;
-  RT.applyFont = applyFont;
-
-  $('setTemp').addEventListener('input', function(){ $('tempVal').textContent = $('setTemp').value; });
-  $('setSpeechRate').addEventListener('input', function(){ $('rateVal').textContent = $('setSpeechRate').value; });
-  $('saveChatSettingsBtn').addEventListener('click', function(){
-    settings.systemPrompt = $('setSystemPrompt').value.trim() || DEFAULT_SETTINGS.systemPrompt;
-    settings.language = $('setLang').value;
-    settings.temperature = Math.min(1, Math.max(0, Number($('setTemp').value) || 0.7));
-    settings.maxTokens = Math.min(4000, Math.max(50, Math.round(Number($('setMaxTokens').value) || 800)));
-    settings.historyCount = Number($('setHistory').value) || 8;
-    settings.autoSpeak = $('setAutoSpeak').checked;
-    settings.speechRate = Math.min(2, Math.max(0.5, Number($('setSpeechRate').value) || 1));
+  $('langSeg').addEventListener('click', function(ev){
+    var btn = ev.target.closest ? ev.target.closest('button[data-lang]') : null;
+    if (!btn) return;
+    var lang = btn.getAttribute('data-lang');
+    if (LANGS.indexOf(lang) < 0 || lang === settings.language) return;
+    settings.language = lang;
     saveSettings();
-    fillSettingsForm();
-    toast('सेटिंग्ज जतन झाल्या');
-  });
-  $('setTheme').addEventListener('change', function(){
-    settings.theme = $('setTheme').value; saveSettings(); applyTheme();
-  });
-  $('setFontSize').addEventListener('change', function(){
-    settings.fontSize = $('setFontSize').value; saveSettings(); applyFont();
+    renderLang();
   });
 
-  function resetSettings(){
-    settings = JSON.parse(JSON.stringify(DEFAULT_SETTINGS));
-    saveSettings();
-    fillSettingsForm();
-    applyTheme();
-    applyFont();
+  function speechLang(){
+    if (settings.language === 'en') return { tts: 'en', web: 'en-IN' };
+    if (settings.language === 'hi') return { tts: 'hi', web: 'hi-IN' };
+    return { tts: 'mr', web: 'mr-IN' };
   }
-  RT.resetSettings = resetSettings;
+
+  function systemPrompt(){
+    if (settings.language === 'en') return "You are RT Agent, Rohan's AI assistant. Answer in English, simply and to the point.";
+    if (settings.language === 'hi') return 'तू RT Agent है — रोहन का AI सहायक. जवाब हिंदी में, आसान और मुद्देसूद शब्दों में दे.';
+    return 'तू RT Agent आहेस — रोहनचा AI सहाय्यक. उत्तरं मराठीत, सोप्या आणि मुद्देसूद शब्दांत दे.';
+  }
 
   // ---------- API की (localStorage) ----------
   var KEYS_STORAGE = 'rtagent_keys_v1';
-  var MAX_KEYS = 10;
+  var MAX_KEYS = 20;
   var PRESETS = {
     openai: { label: 'OpenAI', baseUrl: 'https://api.openai.com/v1', model: 'gpt-4o-mini' },
     openrouter: { label: 'OpenRouter', baseUrl: 'https://openrouter.ai/api/v1', model: 'openai/gpt-4o-mini' },
@@ -188,6 +120,7 @@
       apiKeys = Array.isArray(arr) ? arr.filter(function(k){
         return k && typeof k.key === 'string' && typeof k.baseUrl === 'string' && typeof k.model === 'string';
       }).slice(0, MAX_KEYS) : [];
+      apiKeys.forEach(function(k){ if (!k.id) k.id = uid(); });
     } catch(e){ apiKeys = []; }
     return apiKeys;
   }
@@ -210,6 +143,7 @@
       d.className = 'empty';
       d.textContent = 'अजून एकही की जोडलेली नाही.';
       box.appendChild(d);
+      return;
     }
     apiKeys.forEach(function(k, idx){
       var row = document.createElement('div');
@@ -220,17 +154,19 @@
       var name = document.createElement('div');
       name.className = 'kname';
       name.textContent = (k.label || 'API') + (idx === 0 ? '  (पहिली)' : '');
-      var chkWrap = document.createElement('label');
-      chkWrap.style.cssText = 'display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);';
+      var sw = document.createElement('label');
+      sw.className = 'switch';
+      sw.setAttribute('aria-label', 'की चालू/बंद');
       var chk = document.createElement('input');
       chk.type = 'checkbox';
       chk.checked = k.enabled !== false;
       chk.addEventListener('change', function(){
-        k.enabled = chk.checked; saveKeys(); toast(k.enabled ? 'की चालू केली' : 'की बंद केली');
+        k.enabled = chk.checked; saveKeys();
+        toast(k.enabled ? 'की चालू केली' : 'की बंद केली');
       });
-      chkWrap.appendChild(chk);
-      chkWrap.appendChild(document.createTextNode('चालू'));
-      top.appendChild(name); top.appendChild(chkWrap);
+      var sl = document.createElement('span');
+      sw.appendChild(chk); sw.appendChild(sl);
+      top.appendChild(name); top.appendChild(sw);
       row.appendChild(top);
 
       var meta = document.createElement('div');
@@ -242,7 +178,7 @@
       acts.className = 'kacts';
 
       var up = document.createElement('button');
-      up.type = 'button'; up.className = 'chip-btn'; up.textContent = 'वर';
+      up.type = 'button'; up.className = 'chip-btn'; up.textContent = 'वर'; up.setAttribute('aria-label', 'वर सरकवा');
       up.disabled = (idx === 0);
       up.addEventListener('click', function(){
         if (idx <= 0) return;
@@ -251,7 +187,7 @@
       });
 
       var down = document.createElement('button');
-      down.type = 'button'; down.className = 'chip-btn'; down.textContent = 'खाली';
+      down.type = 'button'; down.className = 'chip-btn'; down.textContent = 'खाली'; down.setAttribute('aria-label', 'खाली सरकवा');
       down.disabled = (idx === apiKeys.length - 1);
       down.addEventListener('click', function(){
         if (idx >= apiKeys.length - 1) return;
@@ -259,50 +195,20 @@
         saveKeys(); renderKeys();
       });
 
-      var testBtn = document.createElement('button');
-      testBtn.type = 'button'; testBtn.className = 'chip-btn'; testBtn.textContent = 'तपासा';
-
       var del = document.createElement('button');
       del.type = 'button'; del.className = 'chip-btn danger'; del.textContent = 'काढा';
-
-      var st = document.createElement('span');
-      st.className = 'key-status';
-
-      testBtn.addEventListener('click', function(){ testKey(k, st, testBtn); });
       del.addEventListener('click', function(){
         apiKeys = apiKeys.filter(function(x){ return x.id !== k.id; });
         saveKeys(); renderKeys();
         toast('की काढली');
       });
 
-      acts.appendChild(up); acts.appendChild(down); acts.appendChild(testBtn); acts.appendChild(del); acts.appendChild(st);
+      acts.appendChild(up); acts.appendChild(down); acts.appendChild(del);
       row.appendChild(acts);
       box.appendChild(row);
     });
-    refreshKeyBanner();
   }
   RT.renderKeys = renderKeys;
-
-  function refreshKeyBanner(){
-    var hasKey = apiKeys.some(function(k){ return k.enabled !== false && k.key && k.baseUrl && k.model; });
-    $('noKeyBanner').hidden = hasKey;
-  }
-
-  function testKey(k, st, btn){
-    st.textContent = 'तपासत आहे…';
-    btn.disabled = true;
-    var url = String(k.baseUrl || '').replace(/\/+$/, '') + '/chat/completions';
-    fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + k.key },
-      body: JSON.stringify({ model: k.model, messages: [{ role: 'user', content: 'hi' }], max_tokens: 5 })
-    }).then(function(res){
-      if (res.ok){ st.textContent = 'की चालते'; }
-      else { st.textContent = 'की चालली नाही (' + res.status + ')'; }
-    }).catch(function(){
-      st.textContent = 'जोडणी झाली नाही';
-    }).then(function(){ btn.disabled = false; });
-  }
 
   $('keyPreset').addEventListener('change', function(){
     var p = PRESETS[$('keyPreset').value];
@@ -313,7 +219,7 @@
   });
 
   $('keyAddBtn').addEventListener('click', function(){
-    if (apiKeys.length >= MAX_KEYS){ toast('10 की पूर्ण झाल्या — आधी एक काढा'); return; }
+    if (apiKeys.length >= MAX_KEYS){ toast('20 की पूर्ण झाल्या — आधी एक काढा'); return; }
     var label = $('keyLabel').value.trim();
     var baseUrl = $('keyBaseUrl').value.trim();
     var model = $('keyModel').value.trim();
@@ -326,11 +232,14 @@
     saveKeys();
     $('keyValue').value = '';
     $('keyPreset').value = '';
+    $('keyLabel').value = '';
+    $('keyModel').value = '';
+    $('keyBaseUrl').value = '';
     renderKeys();
     toast('की जोडली');
   });
 
-  // ---------- प्रश्न-उत्तर संग्रह ----------
+  // ---------- शिकवलेलं (प्रश्न-उत्तर संग्रह) ----------
   var QA_KEY = 'rtagent_qa_v1';
   var qaList = [];
 
@@ -339,22 +248,19 @@
       var raw = localStorage.getItem(QA_KEY);
       var data = raw ? JSON.parse(raw) : [];
       qaList = Array.isArray(data) ? data.filter(function(it){ return it && typeof it.q === 'string' && typeof it.a === 'string'; }) : [];
+      qaList.forEach(function(it){ if (!it.id) it.id = uid(); });
     } catch(e){ qaList = []; }
   }
   function saveQA(){
     try { localStorage.setItem(QA_KEY, JSON.stringify(qaList)); }
     catch(e){ toast('फोनमध्ये साठवता आलं नाही'); }
   }
-  RT.saveQA = saveQA;
-  RT.getQA = function(){ return qaList; };
-  RT.setQA = function(arr){ qaList = Array.isArray(arr) ? arr : []; };
 
   function norm(s){
     return String(s || '').normalize('NFC').toLowerCase()
       .replace(/[।॥?!.,;:"'\u201c\u201d\u2018\u2019()\[\]{}<>\/\\|@#$%^&*_+=~`]/g, ' ')
       .replace(/\s+/g, ' ').trim();
   }
-  RT.norm = norm;
 
   function findAnswer(query, list){
     var q = norm(query);
@@ -392,7 +298,6 @@
     }
     return bestScore >= 150 ? best : null;
   }
-  RT.findAnswer = findAnswer;
 
   function renderQA(){
     $('qaCount').textContent = 'एकूण ' + qaList.length;
@@ -401,7 +306,7 @@
     if (!qaList.length){
       var d = document.createElement('div');
       d.className = 'empty';
-      d.textContent = 'अजून काही साठवलेलं नाही.';
+      d.textContent = 'अजून काही शिकवलेलं नाही.';
       box.appendChild(d);
       return;
     }
@@ -445,45 +350,10 @@
     $('qaNewQ').value = '';
     $('qaNewA').value = '';
     renderQA();
-    toast(existing ? 'उत्तर बदललं' : 'साठवलं');
+    toast(existing ? 'उत्तर बदललं' : 'शिकवलं');
   });
 
-  // ---------- फाइल सेव्ह / कॉपी ----------
-  function blobToBase64(blob){
-    return new Promise(function(resolve, reject){
-      var fr = new FileReader();
-      fr.onloadend = function(){
-        var s = String(fr.result || '');
-        var i = s.indexOf(',');
-        resolve(i >= 0 ? s.slice(i + 1) : '');
-      };
-      fr.onerror = function(){ reject(new Error('read')); };
-      fr.readAsDataURL(blob);
-    });
-  }
-  RT.blobToBase64 = blobToBase64;
-
-  function saveBlobFile(blob, filename){
-    if (window.RtAgent && typeof window.RtAgent.saveFile === 'function'){
-      toast('फोनमध्ये सेव्ह करत आहे…');
-      return blobToBase64(blob).then(function(b64){
-        try { window.RtAgent.saveFile(b64, filename, blob.type || 'application/octet-stream'); }
-        catch(e){ toast('सेव्ह करता आलं नाही'); }
-      }).catch(function(){ toast('सेव्ह करता आलं नाही'); });
-    }
-    var url = URL.createObjectURL(blob);
-    var a = document.createElement('a');
-    a.href = url;
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(function(){ try { URL.revokeObjectURL(url); } catch(e){} }, 5000);
-    toast('डाउनलोड सुरू झालं');
-    return Promise.resolve();
-  }
-  RT.saveBlobFile = saveBlobFile;
-
+  // ---------- कॉपी ----------
   function fallbackCopy(text, done){
     var ta = document.createElement('textarea');
     ta.value = text;
@@ -495,7 +365,6 @@
     catch(e){ toast('कॉपी करता आलं नाही'); }
     ta.remove();
   }
-
   function copyText(text, btn){
     function done(){
       toast('कॉपी झालं');
@@ -511,14 +380,9 @@
     }
   }
 
-  // ---------- ऐक (speech) ----------
+  // ---------- ऐक (आवाज) ----------
   var speakingMsgId = null;
 
-  function speechLang(){
-    if (settings.language === 'en') return { tts: 'en', web: 'en-IN' };
-    if (settings.language === 'hi') return { tts: 'hi', web: 'hi-IN' };
-    return { tts: 'mr', web: 'mr-IN' };
-  }
   function refreshSpeakBtns(){
     var btns = document.querySelectorAll('[data-speak]');
     Array.prototype.forEach.call(btns, function(b){
@@ -542,9 +406,8 @@
     speakingMsgId = m.id;
     refreshSpeakBtns();
     var L = speechLang();
-    var rate = Math.min(2, Math.max(0.5, Number(settings.speechRate) || 1));
     if (window.RtAgent && typeof window.RtAgent.speak === 'function'){
-      try { window.RtAgent.speak(m.text, L.tts, rate); return; } catch(e){}
+      try { window.RtAgent.speak(m.text, L.tts, 1); return; } catch(e){}
     }
     if (!('speechSynthesis' in window)){
       speakingMsgId = null; refreshSpeakBtns();
@@ -555,7 +418,7 @@
       window.speechSynthesis.cancel();
       var u = new SpeechSynthesisUtterance(m.text);
       u.lang = L.web;
-      u.rate = rate;
+      u.rate = 1;
       u.onend = function(){ if (speakingMsgId === m.id){ speakingMsgId = null; refreshSpeakBtns(); } };
       u.onerror = function(){ if (speakingMsgId === m.id){ speakingMsgId = null; refreshSpeakBtns(); } };
       window.speechSynthesis.speak(u);
@@ -578,8 +441,8 @@
     if (text && String(text).trim()){
       var input = $('chatInput');
       input.value = (input.value ? input.value + ' ' : '') + String(text).trim();
-      input.style.height = 'auto';
-      input.style.height = Math.min(120, input.scrollHeight) + 'px';
+      autoGrowInput();
+      updateSendState();
     } else {
       toast('आवाज ऐकला नाही');
     }
@@ -623,12 +486,10 @@
   }
   $('micBtn').addEventListener('click', startMic);
 
-  // ---------- चॅट (होम) ----------
+  // ---------- चॅट ----------
   var CHAT_KEY = 'rtagent_chat_v1';
   var chat = [];
   var sending = false;
-  var thinkMode = false;
-  var pendingAttach = null;
 
   function loadChat(){
     try {
@@ -639,8 +500,6 @@
   function saveChat(){
     try { localStorage.setItem(CHAT_KEY, JSON.stringify(chat.slice(-200))); } catch(e){}
   }
-  function getChat(){ return chat; }
-  RT.getChat = getChat;
 
   function scrollChatToBottom(){
     var last = $('chatMessages').lastElementChild;
@@ -653,18 +512,12 @@
     var bubble = document.createElement('div');
     bubble.className = 'bubble';
     bubble.textContent = m.text;
-    if (m.image){
-      var im = document.createElement('img');
-      im.src = m.image;
-      im.alt = '';
-      bubble.appendChild(im);
-    }
     wrap.appendChild(bubble);
     if (m.role === 'assistant'){
       if (m.source === 'qa'){
         var tag = document.createElement('div');
         tag.className = 'tag';
-        tag.textContent = 'साठवलेल्या प्रश्न-उत्तरांतून';
+        tag.textContent = 'शिकवलेलं उत्तर';
         wrap.appendChild(tag);
       }
       var actions = document.createElement('div');
@@ -716,18 +569,6 @@
     }
   }
 
-  function msgContent(m){
-    var t = m.text || '';
-    if (m.attachText) t = (t ? t + '\n\n' : '') + m.attachText;
-    if (m.attachImg){
-      return [
-        { type: 'text', text: t || 'इमेज पहा' },
-        { type: 'image_url', image_url: { url: m.attachImg } }
-      ];
-    }
-    return t;
-  }
-
   function callApi(keys, messages){
     var idx = 0;
     var lastErr = '';
@@ -742,7 +583,7 @@
       var opts = {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + k.key },
-        body: JSON.stringify({ model: k.model, messages: messages, temperature: settings.temperature, max_tokens: settings.maxTokens })
+        body: JSON.stringify({ model: k.model, messages: messages, temperature: 0.7, max_tokens: 800 })
       };
       if (ctrl) opts.signal = ctrl.signal;
       return fetch(url, opts).then(function(res){
@@ -771,82 +612,69 @@
     return next();
   }
 
-  function getAnswer(text, userMsg){
+  function getAnswer(text){
     var keys = apiKeys.filter(function(k){ return k.enabled !== false && k.key && k.baseUrl && k.model; });
     if (keys.length){
-      var histN = Math.max(2, Number(settings.historyCount) || 8);
       var hist = chat.filter(function(m){
         return m.role === 'user' || (m.role === 'assistant' && (m.source === 'api' || m.source === 'qa'));
-      }).slice(-histN);
-      var sys = settings.systemPrompt || DEFAULT_SETTINGS.systemPrompt;
-      if (thinkMode) sys += ' उत्तर देण्याआधी व्यवस्थित विचार करून सविस्तर आणि टप्प्याटप्प्याने उत्तर दे.';
-      var msgs = [{ role: 'system', content: sys }];
-      hist.forEach(function(m){ msgs.push({ role: m.role, content: msgContent(m) }); });
+      }).slice(-8);
+      var msgs = [{ role: 'system', content: systemPrompt() }];
+      hist.forEach(function(m){ msgs.push({ role: m.role, content: m.text }); });
       return callApi(keys, msgs).then(function(res){
         if (res.ok) return { text: res.text, source: 'api' };
-        var q = text + (userMsg && userMsg.attachText ? ' ' + userMsg.attachText : '');
-        var qa = findAnswer(q, qaList);
+        var qa = findAnswer(text, qaList);
         if (qa) return { text: qa.a, source: 'qa' };
-        return { text: 'उत्तर आलं नाही. ' + (res.error ? res.error + '. ' : '') + 'सेटिंग्ज → API की मध्ये की तपासा, किंवा सेटिंग्ज → प्रश्न-उत्तर संग्रहात हे उत्तर साठवा.', source: 'error' };
+        return { text: 'उत्तर आलं नाही. ' + (res.error ? res.error + '. ' : '') + 'सेटिंग्ज → API की तपासा, किंवा सेटिंग्ज → शिकवलेलं मध्ये हे उत्तर साठवा.', source: 'error' };
       });
     }
-    var q2 = text + (userMsg && userMsg.attachText ? ' ' + userMsg.attachText : '');
-    var hit = findAnswer(q2, qaList);
+    var hit = findAnswer(text, qaList);
     if (hit) return Promise.resolve({ text: hit.a, source: 'qa' });
-    return Promise.resolve({ text: 'याचं उत्तर माझ्याकडे साठवलेलं नाही. सेटिंग्ज → API की मध्ये तुमची की जोडा, मग मी कोणत्याही प्रश्नाचं उत्तर देईन. (किंवा सेटिंग्ज → प्रश्न-उत्तर संग्रहात हे उत्तर साठवा.)', source: 'qa_miss' });
+    return Promise.resolve({ text: 'याचं उत्तर माझ्याकडे शिकवलेलं नाही. सेटिंग्ज → API की मध्ये तुमची की जोडा, मग मी कोणत्याही प्रश्नाचं उत्तर देईन. (किंवा सेटिंग्ज → शिकवलेलं मध्ये हे उत्तर साठवा.)', source: 'qa_miss' });
   }
 
   function finishAnswer(ans){
     showTyping(false);
     sending = false;
-    $('chatSendBtn').disabled = false;
+    updateSendState();
     var aMsg = { id: uid(), role: 'assistant', text: ans.text, source: ans.source, ts: Date.now() };
-    if (ans.image) aMsg.image = ans.image;
     chat.push(aMsg);
     saveChat();
     appendMessage(aMsg);
     scrollChatToBottom();
-    if (settings.autoSpeak && ans.source !== 'error' && ans.source !== 'qa_miss') speakMsg(aMsg);
   }
 
   function sendChat(){
     if (sending) return;
     var input = $('chatInput');
     var text = input.value.trim();
-    var attach = pendingAttach;
-    if (!text && !attach) return;
+    if (!text) return;
     input.value = '';
     input.style.height = 'auto';
     stopSpeak();
 
     var userMsg = { id: uid(), role: 'user', text: text, ts: Date.now() };
-    if (attach){
-      if (attach.kind === 'image'){
-        userMsg.attachImg = attach.dataUrl;
-        userMsg.attachName = attach.name;
-        if (!userMsg.text) userMsg.text = 'इमेज';
-        userMsg.text = userMsg.text + '  [इमेज: ' + attach.name + ']';
-      } else {
-        userMsg.attachText = attach.text;
-        userMsg.attachName = attach.name;
-        if (!userMsg.text) userMsg.text = attach.text.slice(0, 200);
-        userMsg.text = userMsg.text + '  [फाइल: ' + attach.name + ']';
-      }
-      pendingAttach = null;
-      renderAttachChip();
-    }
     chat.push(userMsg);
     saveChat();
+    $('chatHero').hidden = true;
     appendMessage(userMsg);
     scrollChatToBottom();
 
     sending = true;
-    $('chatSendBtn').disabled = true;
+    updateSendState();
     showTyping(true);
 
-    getAnswer(text || (attach ? attach.name : ''), userMsg).then(finishAnswer).catch(function(){
+    getAnswer(text).then(finishAnswer).catch(function(){
       finishAnswer({ text: 'काहीतरी चूक झाली. पुन्हा प्रयत्न करा.', source: 'error' });
     });
+  }
+
+  function updateSendState(){
+    $('chatSendBtn').disabled = sending || !$('chatInput').value.trim();
+  }
+  function autoGrowInput(){
+    var el = $('chatInput');
+    el.style.height = 'auto';
+    el.style.height = Math.min(120, el.scrollHeight) + 'px';
   }
 
   $('chatSendBtn').addEventListener('click', sendChat);
@@ -854,140 +682,8 @@
     if (ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey)){ ev.preventDefault(); sendChat(); }
   });
   $('chatInput').addEventListener('input', function(){
-    var el = $('chatInput');
-    el.style.height = 'auto';
-    el.style.height = Math.min(120, el.scrollHeight) + 'px';
-  });
-
-  // ---------- फाइल जोडा (attach) ----------
-  function renderAttachChip(){
-    var chip = $('attachChip');
-    if (!pendingAttach){ chip.hidden = true; chip.innerHTML = ''; return; }
-    chip.hidden = false;
-    chip.innerHTML = '';
-    var label = document.createElement('span');
-    label.textContent = (pendingAttach.kind === 'image' ? 'इमेज: ' : 'फाइल: ') + pendingAttach.name;
-    var x = document.createElement('button');
-    x.type = 'button';
-    x.textContent = '✕';
-    x.setAttribute('aria-label', 'काढा');
-    x.addEventListener('click', function(){ pendingAttach = null; renderAttachChip(); });
-    chip.appendChild(label);
-    chip.appendChild(x);
-  }
-
-  $('chatFileInput').addEventListener('change', function(){
-    var f = $('chatFileInput').files && $('chatFileInput').files[0];
-    $('chatFileInput').value = '';
-    if (!f) return;
-    if (f.size > 8 * 1024 * 1024){ toast('फाइल खूप मोठी आहे (8MB पर्यंत)'); return; }
-    if (!f.type || f.type.indexOf('image/') === 0){
-      var fr = new FileReader();
-      fr.onload = function(){
-        pendingAttach = { kind: 'image', name: f.name || 'image.jpg', dataUrl: String(fr.result || '') };
-        renderAttachChip();
-        toast('इमेज जोडली');
-      };
-      fr.onerror = function(){ toast('इमेज वाचता आली नाही'); };
-      fr.readAsDataURL(f);
-    } else {
-      var fr2 = new FileReader();
-      fr2.onload = function(){
-        var t = String(fr2.result || '').slice(0, 40000);
-        pendingAttach = { kind: 'text', name: f.name || 'file.txt', text: t };
-        renderAttachChip();
-        toast('फाइल जोडली');
-      };
-      fr2.onerror = function(){ toast('फाइल वाचता आली नाही'); };
-      fr2.readAsText(f);
-    }
-  });
-
-  // ---------- इमेज बनव (quick action) ----------
-  function quickImage(){
-    var input = $('chatInput');
-    var prompt = input.value.trim();
-    if (!prompt){ toast('इमेजसाठी काय बनवायचं ते आधी लिहा'); return; }
-    var keys = apiKeys.filter(function(k){ return k.enabled !== false && k.key && k.baseUrl && k.model; });
-    if (!keys.length){ toast('सेटिंग्जमध्ये API की जोडा'); return; }
-    var k = keys.filter(function(x){ return x.baseUrl.indexOf('api.openai.com') >= 0; })[0] || keys[0];
-
-    input.value = '';
-    input.style.height = 'auto';
-    stopSpeak();
-    var userMsg = { id: uid(), role: 'user', text: prompt, ts: Date.now() };
-    chat.push(userMsg);
-    saveChat();
-    appendMessage(userMsg);
-    scrollChatToBottom();
-
-    sending = true;
-    $('chatSendBtn').disabled = true;
-    showTyping(true);
-
-    var base = String(k.baseUrl).replace(/\/+$/, '');
-    var models = ['gpt-image-1', 'dall-e-3'];
-
-    function tryModel(i){
-      if (i >= models.length) return Promise.reject(new Error('इमेज नाही बनली'));
-      return fetch(base + '/images/generations', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + k.key },
-        body: JSON.stringify({ model: models[i], prompt: prompt, n: 1, size: '1024x1024' })
-      }).then(function(res){
-        if (!res.ok){
-          return res.json().catch(function(){ return null; }).then(function(j){
-            var d = j && j.error ? (typeof j.error === 'string' ? j.error : j.error.message) : '';
-            if (i + 1 < models.length) return tryModel(i + 1);
-            throw new Error('HTTP ' + res.status + (d ? ' — ' + String(d).slice(0, 100) : ''));
-          });
-        }
-        return res.json().then(function(data){
-          var it = data && data.data && data.data[0];
-          var img = null;
-          if (it && it.b64_json) img = 'data:image/png;base64,' + it.b64_json;
-          else if (it && it.url) img = it.url;
-          if (!img){
-            if (i + 1 < models.length) return tryModel(i + 1);
-            throw new Error('इमेज आली नाही');
-          }
-          return img;
-        });
-      }).catch(function(err){
-        if (i + 1 < models.length && String(err && err.message || '').indexOf('HTTP 4') === 0) return tryModel(i + 1);
-        throw err;
-      });
-    }
-
-    tryModel(0).then(function(img){
-      finishAnswer({ text: 'इमेज तयार: ' + prompt, source: 'image', image: img });
-    }).catch(function(err){
-      finishAnswer({ text: 'इमेज बनवता आली नाही. ' + (err && err.message ? err.message + '. ' : '') + 'OpenAI-सारख्या कीसाठी इमेज सुविधा लागते.', source: 'error' });
-    });
-  }
-
-  // ---------- quick row ----------
-  $('quickRow').addEventListener('click', function(ev){
-    var btn = ev.target.closest ? ev.target.closest('button[data-quick]') : null;
-    if (!btn) return;
-    var q = btn.getAttribute('data-quick');
-    if (q === 'search'){
-      var text = $('chatInput').value.trim();
-      if (!text){ toast('शोधायचं काय ते आधी लिहा'); return; }
-      var url = 'https://duckduckgo.com/?q=' + encodeURIComponent(text);
-      if (RT.openBrowser) RT.openBrowser(url);
-      else showTab('browser');
-    } else if (q === 'think'){
-      thinkMode = !thinkMode;
-      btn.classList.toggle('on', thinkMode);
-      toast(thinkMode ? 'विचार मोड चालू — उत्तर सविस्तर येईल' : 'विचार मोड बंद');
-    } else if (q === 'image'){
-      quickImage();
-    } else if (q === 'attach'){
-      $('chatFileInput').click();
-    } else if (q === 'more'){
-      openSheet();
-    }
+    autoGrowInput();
+    updateSendState();
   });
 
   function clearChat(){
@@ -997,47 +693,18 @@
   }
   RT.clearChat = clearChat;
 
-  function clearAllData(){
-    try {
-      localStorage.removeItem(CHAT_KEY);
-      localStorage.removeItem(QA_KEY);
-      localStorage.removeItem(KEYS_STORAGE);
-      localStorage.removeItem(SETTINGS_KEY);
-    } catch(e){}
-    settings = JSON.parse(JSON.stringify(DEFAULT_SETTINGS));
-    qaList = [];
-    apiKeys = [];
-    chat = [];
-    pendingAttach = null;
-    fillSettingsForm();
-    applyTheme();
-    applyFont();
-    renderQA();
-    renderKeys();
-    renderAttachChip();
-    renderChat();
-  }
-  RT.clearAllData = clearAllData;
-
   // ---------- सुरुवात ----------
   function init(){
     loadSettings();
     loadKeys();
     loadQA();
     loadChat();
-    applyTheme();
-    applyFont();
-    fillSettingsForm();
+    renderLang();
     renderKeys();
     renderQA();
     renderChat();
+    updateSendState();
     showTab('chat');
-    if (window.matchMedia){
-      try {
-        var mq = window.matchMedia('(prefers-color-scheme: dark)');
-        if (mq.addEventListener) mq.addEventListener('change', function(){ if (settings.theme === 'system') applyTheme(); });
-      } catch(e){}
-    }
   }
   RT.init = init;
 })();
