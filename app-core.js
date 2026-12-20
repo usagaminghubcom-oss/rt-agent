@@ -8,14 +8,30 @@
   RT.$ = $;
   RT.uid = uid;
 
+  // Tap helper: handles touch directly (no missed taps on mobile) and click on desktop, once per tap.
+  function onTap(el, fn){
+    if (!el) return;
+    var lastTouch = 0;
+    el.addEventListener('touchend', function(ev){
+      lastTouch = Date.now();
+      if (ev.cancelable) ev.preventDefault();
+      fn(ev);
+    }, { passive: false });
+    el.addEventListener('click', function(ev){
+      if (Date.now() - lastTouch < 700) return;
+      fn(ev);
+    });
+  }
+
   // ---------- toast ----------
   var toastTimer = null;
   function toast(msg){
     var t = $('toast');
+    if (!t) return;
     t.textContent = msg;
     t.classList.add('show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(function(){ t.classList.remove('show'); }, 2600);
+    toastTimer = setTimeout(function(){ t.classList.remove('show'); }, 2400);
   }
   RT.toast = toast;
 
@@ -23,7 +39,10 @@
   var TABS = ['chat', 'settings'];
   function showTab(name){
     if (TABS.indexOf(name) < 0) name = 'chat';
-    TABS.forEach(function(t){ $('tab-' + t).hidden = (t !== name); });
+    TABS.forEach(function(t){
+      var el = $('tab-' + t);
+      if (el) el.hidden = (t !== name);
+    });
     var isChat = name === 'chat';
     $('menuBtn').hidden = !isChat;
     $('backBtn').hidden = isChat;
@@ -32,32 +51,50 @@
   }
   RT.showTab = showTab;
 
-  $('menuBtn').addEventListener('click', function(){ $('drawerOverlay').hidden = false; });
-  $('backBtn').addEventListener('click', function(){ showTab('chat'); });
-  $('drawerOverlay').addEventListener('click', function(ev){
-    if (ev.target === $('drawerOverlay')){ $('drawerOverlay').hidden = true; return; }
-    var btn = ev.target.closest ? ev.target.closest('button[data-nav]') : null;
+  function openDrawer(){
+    $('drawerOverlay').hidden = false;
+  }
+  function closeDrawer(){
+    $('drawerOverlay').hidden = true;
+  }
+  RT.openDrawer = openDrawer;
+  RT.closeDrawer = closeDrawer;
+
+  onTap($('menuBtn'), function(){ openDrawer(); });
+  onTap($('backBtn'), function(){ showTab('chat'); });
+  onTap($('drawerCloseBtn'), function(){ closeDrawer(); });
+
+  onTap($('drawerOverlay'), function(ev){
+    if (ev.target === $('drawerOverlay')){ closeDrawer(); return; }
+    var btn = ev.target && ev.target.closest ? ev.target.closest('button[data-nav]') : null;
     if (btn){
-      $('drawerOverlay').hidden = true;
+      closeDrawer();
       showTab(btn.getAttribute('data-nav'));
     }
   });
-  $('profileBtn').addEventListener('click', function(){ showTab('settings'); });
+
+  onTap($('profileBtn'), function(){ closeDrawer(); showTab('settings'); });
+
+  document.addEventListener('keydown', function(ev){
+    if (ev.key === 'Escape') closeDrawer();
+  });
 
   function newChat(){
     var hasUser = chat.some(function(m){ return m.role === 'user'; });
-    if (hasUser && !window.confirm('नवीन चॅट सुरू करायची? सध्याची चॅट काढली जाईल.')) return;
+    if (!hasUser){ toast('आधीच नवीन चॅट आहे'); return; }
+    if (!window.confirm('नवीन चॅट सुरू करायची? सध्याची चॅट काढली जाईल.')) return;
     clearChat();
     showTab('chat');
     toast('नवीन चॅट');
   }
-  $('newChatBtn').addEventListener('click', newChat);
+  onTap($('newChatBtn'), newChat);
 
-  // ---------- सेटिंग्ज: फक्त भाषा ----------
+  // ---------- सेटिंग्ज: भाषा ----------
   var SETTINGS_KEY = 'rtagent_settings_v1';
   var LANGS = ['mr', 'hi', 'en'];
+  var LANG_NAMES = { mr: 'मराठी', hi: 'हिंदी', en: 'English' };
   var DEFAULT_SETTINGS = { language: 'mr' };
-  var settings = {};
+  var settings = { language: 'mr' };
 
   function loadSettings(){
     var saved = {};
@@ -78,14 +115,16 @@
       b.classList.toggle('active', b.getAttribute('data-lang') === settings.language);
     });
   }
-  $('langSeg').addEventListener('click', function(ev){
-    var btn = ev.target.closest ? ev.target.closest('button[data-lang]') : null;
+  onTap($('langSeg'), function(ev){
+    var btn = ev.target && ev.target.closest ? ev.target.closest('button[data-lang]') : null;
     if (!btn) return;
     var lang = btn.getAttribute('data-lang');
-    if (LANGS.indexOf(lang) < 0 || lang === settings.language) return;
+    if (LANGS.indexOf(lang) < 0) return;
+    if (lang === settings.language){ toast('भाषा: ' + LANG_NAMES[lang]); return; }
     settings.language = lang;
     saveSettings();
     renderLang();
+    toast('भाषा: ' + LANG_NAMES[lang]);
   });
 
   function speechLang(){
@@ -179,25 +218,25 @@
 
       var up = document.createElement('button');
       up.type = 'button'; up.className = 'chip-btn'; up.textContent = 'वर'; up.setAttribute('aria-label', 'वर सरकवा');
-      up.disabled = (idx === 0);
-      up.addEventListener('click', function(){
-        if (idx <= 0) return;
+      if (idx === 0) up.disabled = true;
+      onTap(up, function(){
+        if (idx <= 0){ toast('आधीच सर्वात वर आहे'); return; }
         var tmp = apiKeys[idx - 1]; apiKeys[idx - 1] = apiKeys[idx]; apiKeys[idx] = tmp;
-        saveKeys(); renderKeys();
+        saveKeys(); renderKeys(); toast('वर सरकवली');
       });
 
       var down = document.createElement('button');
       down.type = 'button'; down.className = 'chip-btn'; down.textContent = 'खाली'; down.setAttribute('aria-label', 'खाली सरकवा');
-      down.disabled = (idx === apiKeys.length - 1);
-      down.addEventListener('click', function(){
-        if (idx >= apiKeys.length - 1) return;
+      if (idx === apiKeys.length - 1) down.disabled = true;
+      onTap(down, function(){
+        if (idx >= apiKeys.length - 1){ toast('आधीच सर्वात खाली आहे'); return; }
         var tmp = apiKeys[idx + 1]; apiKeys[idx + 1] = apiKeys[idx]; apiKeys[idx] = tmp;
-        saveKeys(); renderKeys();
+        saveKeys(); renderKeys(); toast('खाली सरकवली');
       });
 
       var del = document.createElement('button');
       del.type = 'button'; del.className = 'chip-btn danger'; del.textContent = 'काढा';
-      del.addEventListener('click', function(){
+      onTap(del, function(){
         apiKeys = apiKeys.filter(function(x){ return x.id !== k.id; });
         saveKeys(); renderKeys();
         toast('की काढली');
@@ -218,7 +257,7 @@
     $('keyModel').value = p.model;
   });
 
-  $('keyAddBtn').addEventListener('click', function(){
+  onTap($('keyAddBtn'), function(){
     if (apiKeys.length >= MAX_KEYS){ toast('20 की पूर्ण झाल्या — आधी एक काढा'); return; }
     var label = $('keyLabel').value.trim();
     var baseUrl = $('keyBaseUrl').value.trim();
@@ -326,9 +365,10 @@
       del.type = 'button';
       del.className = 'btn danger small';
       del.textContent = 'काढा';
-      del.addEventListener('click', function(){
+      onTap(del, function(){
         qaList = qaList.filter(function(it){ return it.id !== item.id; });
         saveQA(); renderQA();
+        toast('काढलं');
       });
       row.appendChild(txt); row.appendChild(del);
       box.appendChild(row);
@@ -336,11 +376,11 @@
   }
   RT.renderQA = renderQA;
 
-  $('qaSaveBtn').addEventListener('click', function(){
+  onTap($('qaSaveBtn'), function(){
     var q = $('qaNewQ').value.trim();
     var a = $('qaNewA').value.trim();
-    if (!q){ toast('आधी प्रश्न लिहा'); return; }
-    if (!a){ toast('आधी उत्तर लिहा'); return; }
+    if (!q){ toast('आधी प्रश्न लिहा'); $('qaNewQ').focus(); return; }
+    if (!a){ toast('आधी उत्तर लिहा'); $('qaNewA').focus(); return; }
     var nq = norm(q);
     var existing = null;
     for (var i = 0; i < qaList.length; i++){ if (norm(qaList[i].q) === nq){ existing = qaList[i]; break; } }
@@ -355,15 +395,17 @@
 
   // ---------- कॉपी ----------
   function fallbackCopy(text, done){
-    var ta = document.createElement('textarea');
-    ta.value = text;
-    ta.style.position = 'fixed';
-    ta.style.opacity = '0';
-    document.body.appendChild(ta);
-    ta.select();
-    try { document.execCommand('copy'); done(); }
-    catch(e){ toast('कॉपी करता आलं नाही'); }
-    ta.remove();
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+      done();
+    } catch(e){ toast('कॉपी करता आलं नाही'); }
   }
   function copyText(text, btn){
     function done(){
@@ -443,6 +485,7 @@
       input.value = (input.value ? input.value + ' ' : '') + String(text).trim();
       autoGrowInput();
       updateSendState();
+      toast('ऐकलं');
     } else {
       toast('आवाज ऐकला नाही');
     }
@@ -455,7 +498,7 @@
     if (webRecognition){ try { webRecognition.stop(); } catch(e){} webRecognition = null; }
   }
   function startMic(){
-    if (recognizing){ stopMic(); return; }
+    if (recognizing){ stopMic(); toast('मायक्रोफोन बंद'); return; }
     if (window.RtAgent && typeof window.RtAgent.startListening === 'function'){
       var L = speechLang();
       try { setMicUi(true); window.RtAgent.startListening(L.tts); toast('बोला…'); }
@@ -463,7 +506,7 @@
       return;
     }
     var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SR){ toast('या फोनमध्ये आवाज ऐकण्याची सुविधा नाही'); return; }
+    if (!SR){ toast('या फोनमध्ये आवाज ऐकण्याची सुविधा नाही'); $('chatInput').focus(); return; }
     try {
       var rec = new SR();
       webRecognition = rec;
@@ -484,7 +527,7 @@
       toast('मायक्रोफोन चालला नाही');
     }
   }
-  $('micBtn').addEventListener('click', startMic);
+  onTap($('micBtn'), startMic);
 
   // ---------- चॅट ----------
   var CHAT_KEY = 'rtagent_chat_v1';
@@ -526,13 +569,13 @@
       copyBtn.type = 'button';
       copyBtn.className = 'act-btn';
       copyBtn.textContent = 'कॉपी';
-      copyBtn.addEventListener('click', function(){ copyText(m.text, copyBtn); });
+      onTap(copyBtn, function(){ copyText(m.text, copyBtn); });
       var speakBtn = document.createElement('button');
       speakBtn.type = 'button';
       speakBtn.className = 'act-btn';
       speakBtn.setAttribute('data-speak', m.id);
       speakBtn.textContent = (speakingMsgId === m.id) ? 'थांबा' : 'ऐक';
-      speakBtn.addEventListener('click', function(){ speakMsg(m); });
+      onTap(speakBtn, function(){ speakMsg(m); });
       actions.appendChild(copyBtn);
       actions.appendChild(speakBtn);
       wrap.appendChild(actions);
@@ -562,7 +605,11 @@
       d.className = 'msg bot typing';
       var b = document.createElement('div');
       b.className = 'bubble';
-      b.textContent = 'विचार करत आहे…';
+      for (var i = 0; i < 3; i++){
+        var dot = document.createElement('span');
+        dot.className = 'dot';
+        b.appendChild(dot);
+      }
       d.appendChild(b);
       $('chatMessages').appendChild(d);
       scrollChatToBottom();
@@ -644,10 +691,10 @@
   }
 
   function sendChat(){
-    if (sending) return;
+    if (sending){ toast('उत्तर येत आहे…'); return; }
     var input = $('chatInput');
     var text = input.value.trim();
-    if (!text) return;
+    if (!text){ toast('आधी काही लिहा'); input.focus(); return; }
     input.value = '';
     input.style.height = 'auto';
     stopSpeak();
@@ -669,7 +716,10 @@
   }
 
   function updateSendState(){
-    $('chatSendBtn').disabled = sending || !$('chatInput').value.trim();
+    var btn = $('chatSendBtn');
+    var empty = !$('chatInput').value.trim();
+    btn.classList.toggle('dim', empty && !sending);
+    btn.innerHTML = sending ? '<span class="spinner"></span>' : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>';
   }
   function autoGrowInput(){
     var el = $('chatInput');
@@ -677,7 +727,7 @@
     el.style.height = Math.min(120, el.scrollHeight) + 'px';
   }
 
-  $('chatSendBtn').addEventListener('click', sendChat);
+  onTap($('chatSendBtn'), sendChat);
   $('chatInput').addEventListener('keydown', function(ev){
     if (ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey)){ ev.preventDefault(); sendChat(); }
   });
@@ -694,11 +744,15 @@
   RT.clearChat = clearChat;
 
   // ---------- सुरुवात ----------
+  var inited = false;
   function init(){
+    if (inited) return;
+    inited = true;
     loadSettings();
     loadKeys();
     loadQA();
     loadChat();
+    closeDrawer();
     renderLang();
     renderKeys();
     renderQA();
@@ -707,4 +761,11 @@
     showTab('chat');
   }
   RT.init = init;
+
+  if (document.readyState === 'loading'){
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+  window.addEventListener('load', init);
 })();
