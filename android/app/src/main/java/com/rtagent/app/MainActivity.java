@@ -12,10 +12,15 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
 import android.provider.MediaStore;
+import android.speech.RecognitionListener;
+import android.speech.RecognizerIntent;
+import android.speech.SpeechRecognizer;
 import android.speech.tts.TextToSpeech;
 import android.util.Base64;
+import android.view.View;
 import android.view.Window;
 import android.webkit.JavascriptInterface;
+import android.webkit.PermissionRequest;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
@@ -26,6 +31,8 @@ import android.widget.Toast;
 
 import androidx.webkit.WebViewAssetLoader;
 import androidx.webkit.WebViewClientCompat;
+
+import org.json.JSONObject;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -45,17 +52,21 @@ public class MainActivity extends Activity {
     private ValueCallback<Uri[]> filePathCallback;
     private TextToSpeech tts;
     private volatile boolean ttsReady = false;
+    private SpeechRecognizer recognizer = null;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
         Window window = getWindow();
-        window.setStatusBarColor(0xFF0B1020);
-        window.setNavigationBarColor(0xFF0B1020);
+        window.setStatusBarColor(0xFFF5F6FB);
+        window.setNavigationBarColor(0xFFF8F9FC);
+        if (Build.VERSION.SDK_INT >= 23) {
+            window.getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
+        }
 
         webView = new WebView(this);
-        webView.setBackgroundColor(0xFF0B1020);
+        webView.setBackgroundColor(0xFFF5F6FB);
         setContentView(webView);
 
         WebSettings s = webView.getSettings();
@@ -106,6 +117,30 @@ public class MainActivity extends Activity {
 
         webView.setWebChromeClient(new WebChromeClient() {
             @Override
+            public void onPermissionRequest(final PermissionRequest request) {
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        try {
+                            boolean needsMic = false;
+                            for (String r : request.getResources()) {
+                                if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(r)) {
+                                    needsMic = true;
+                                }
+                            }
+                            if (needsMic && Build.VERSION.SDK_INT >= 23
+                                    && checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                                request.deny();
+                                return;
+                            }
+                            request.grant(request.getResources());
+                        } catch (Exception ignored) {
+                        }
+                    }
+                });
+            }
+
+            @Override
             public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
                 if (filePathCallback != null) {
                     filePathCallback.onReceiveValue(null);
@@ -155,9 +190,17 @@ public class MainActivity extends Activity {
 
         webView.addJavascriptInterface(new RtAgentBridge(), "RtAgent");
 
-        if (Build.VERSION.SDK_INT >= 23 && Build.VERSION.SDK_INT <= 28) {
-            if (checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
-                requestPermissions(new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE}, PERMISSIONS_REQUEST);
+        if (Build.VERSION.SDK_INT >= 23) {
+            List<String> need = new ArrayList<>();
+            if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                need.add(Manifest.permission.RECORD_AUDIO);
+            }
+            if (Build.VERSION.SDK_INT <= 28
+                    && checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
+                need.add(Manifest.permission.WRITE_EXTERNAL_STORAGE);
+            }
+            if (!need.isEmpty()) {
+                requestPermissions(need.toArray(new String[0]), PERMISSIONS_REQUEST);
             }
         }
 
@@ -175,6 +218,72 @@ public class MainActivity extends Activity {
             }
         } catch (Exception ignored) {
         }
+    }
+
+    private void initRecognizer() {
+        if (recognizer != null) {
+            return;
+        }
+        recognizer = SpeechRecognizer.createSpeechRecognizer(this);
+        recognizer.setRecognitionListener(new RecognitionListener() {
+            @Override
+            public void onReadyForSpeech(Bundle params) {
+            }
+
+            @Override
+            public void onBeginningOfSpeech() {
+            }
+
+            @Override
+            public void onRmsChanged(float rmsdB) {
+            }
+
+            @Override
+            public void onBufferReceived(byte[] buffer) {
+            }
+
+            @Override
+            public void onEndOfSpeech() {
+            }
+
+            @Override
+            public void onError(int error) {
+                sendSpeechText("");
+            }
+
+            @Override
+            public void onResults(Bundle results) {
+                String text = "";
+                if (results != null) {
+                    ArrayList<String> list = results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+                    if (list != null && !list.isEmpty()) {
+                        text = list.get(0);
+                    }
+                }
+                sendSpeechText(text);
+            }
+
+            @Override
+            public void onPartialResults(Bundle partialResults) {
+            }
+
+            @Override
+            public void onEvent(int eventType, Bundle params) {
+            }
+        });
+    }
+
+    private void sendSpeechText(final String text) {
+        runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    String quoted = JSONObject.quote(text == null ? "" : text);
+                    webView.evaluateJavascript("window.RT && window.RT.onSpeechResult && window.RT.onSpeechResult(" + quoted + ")", null);
+                } catch (Exception ignored) {
+                }
+            }
+        });
     }
 
     @Override
@@ -212,6 +321,13 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (recognizer != null) {
+            try {
+                recognizer.destroy();
+            } catch (Exception ignored) {
+            }
+            recognizer = null;
+        }
         if (tts != null) {
             try {
                 tts.stop();
@@ -297,6 +413,59 @@ public class MainActivity extends Activity {
                 public void run() {
                     try {
                         tts.stop();
+                    } catch (Exception ignored) {
+                    }
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void startListening(final String lang) {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        if (Build.VERSION.SDK_INT >= 23
+                                && checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                            requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, PERMISSIONS_REQUEST);
+                            sendSpeechText("");
+                            return;
+                        }
+                        if (!SpeechRecognizer.isRecognitionAvailable(MainActivity.this)) {
+                            sendSpeechText("");
+                            return;
+                        }
+                        initRecognizer();
+                        Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+                        i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+                        String l = (lang == null || lang.isEmpty()) ? "mr-IN" : lang;
+                        if ("mr".equals(l)) {
+                            l = "mr-IN";
+                        } else if ("hi".equals(l)) {
+                            l = "hi-IN";
+                        } else if ("en".equals(l)) {
+                            l = "en-IN";
+                        }
+                        i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, l);
+                        i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, l);
+                        i.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1);
+                        recognizer.startListening(i);
+                    } catch (Exception e) {
+                        sendSpeechText("");
+                    }
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void stopListening() {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        if (recognizer != null) {
+                            recognizer.cancel();
+                        }
                     } catch (Exception ignored) {
                     }
                 }
