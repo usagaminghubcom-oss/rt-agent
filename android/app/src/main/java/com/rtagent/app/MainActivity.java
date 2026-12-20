@@ -486,7 +486,7 @@ public class MainActivity extends Activity {
             new Thread(new Runnable() {
                 @Override
                 public void run() {
-                    final String result;
+                    String res = "fail";
                     try {
                         if (base64 == null || filename == null) {
                             throw new IllegalArgumentException("bad args");
@@ -539,10 +539,11 @@ public class MainActivity extends Activity {
                                 }
                             }
                         }
-                        result = "ok";
+                        res = "ok";
                     } catch (Exception e) {
-                        result = "fail";
+                        res = "fail";
                     }
+                    final String result = res;
                     runOnUiThread(new Runnable() {
                         @Override
                         public void run() {
