@@ -351,6 +351,12 @@
     window.open(url, '_blank', 'noopener');
   });
 
+  RT.openBrowser = function(url){
+    $('urlInput').value = url;
+    RT.showTab('browser');
+    openInFrame();
+  };
+
   // ---------- डेटा: निर्यात / आयात / काढणं ----------
   $('exportChatBtn').addEventListener('click', function(){
     var chat = RT.getChat();
