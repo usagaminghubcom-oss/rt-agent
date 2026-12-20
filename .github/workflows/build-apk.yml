@@ -1,8 +1,8 @@
 name: Build RT Agent APK
 
+# फक्त हाताने चालवायचा (Actions → Build RT Agent APK → Run workflow).
+# main वर push झाल्यावर आपोआप बांधला जात नाही.
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -45,7 +45,7 @@ jobs:
       - name: Copy web app into Android assets
         run: |
           mkdir -p android/app/src/main/assets/www
-          cp index.html app-core.js app-tools.js android/app/src/main/assets/www/
+          cp index.html app-core.js android/app/src/main/assets/www/
 
       - name: Build debug APK
         working-directory: android
