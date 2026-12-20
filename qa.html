@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f5f7fb">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<title>प्रश्न-उत्तर — RT Agent</title>
+<link rel="icon" type="image/png" href="logo.png">
+<link rel="apple-touch-icon" href="logo.png">
+<style>
+  :root{
+    --bg:#f5f7fb; --card:#ffffff; --card2:#eef2f9; --line:#e2e7f0;
+    --text:#0f172a; --muted:#5b667c; --accent:#3f6bff; --accent2:#7b4dff;
+    --danger:#d93848; --shadow:0 8px 24px rgba(15,23,42,0.08);
+    color-scheme: light dark;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0e1220; --card:#161c2e; --card2:#1d2439; --line:#2a334d;
+      --text:#eef2ff; --muted:#9aa6c0; --accent:#6d8bff; --accent2:#9b7bff;
+      --danger:#ff6b7a; --shadow:0 8px 24px rgba(0,0,0,0.35);
+    }
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0; padding:0; background:var(--bg); color:var(--text);}
+  body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Devanagari","Noto Sans",sans-serif; font-size:16px; line-height:1.5; min-height:100dvh; display:flex; flex-direction:column; overscroll-behavior-y:none;}
+  [hidden]{display:none !important;}
+  button{touch-action:manipulation;}
+  .app{flex:1; width:100%; max-width:720px; margin:0 auto; padding:0 16px; display:flex; flex-direction:column;}
+
+  header.top{position:sticky; top:0; z-index:20; background:var(--bg); padding:8px 0; padding-top:calc(8px + env(safe-area-inset-top)); display:flex; align-items:center; gap:4px;}
+  .icon-btn{width:44px; height:44px; border-radius:14px; border:none; background:transparent; color:var(--text); display:flex; align-items:center; justify-content:center; cursor:pointer; padding:0; flex:none; text-decoration:none;}
+  .icon-btn:active{background:var(--card2);}
+  .icon-btn svg{width:24px; height:24px;}
+  .brand{flex:1; display:flex; align-items:center; justify-content:center; gap:8px; min-width:0;}
+  .logo{width:32px; height:32px; border-radius:9px; background:#fff; object-fit:contain; flex:none; display:block;}
+  .brand-text{display:flex; align-items:center; gap:6px;}
+  .brand-text h1{font-size:17px; margin:0; font-weight:800; white-space:nowrap;}
+  .ai-badge{background:linear-gradient(135deg,var(--accent),var(--accent2)); color:#fff; font-size:10px; font-weight:800; padding:2px 6px; border-radius:6px; letter-spacing:0.3px;}
+  .top-spacer{width:44px; flex:none;}
+
+  .card{background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px; margin-bottom:14px;}
+  .card:first-of-type{margin-top:8px;}
+  .card h2{font-size:19px; margin:0 0 6px;}
+  .muted{color:var(--muted); font-size:13px;}
+  label.field{display:block; font-size:13px; color:var(--muted); margin:12px 0 6px;}
+  input[type=search]{
+    width:100%; background:var(--card2); color:var(--text); border:1px solid var(--line);
+    border-radius:12px; padding:12px; font-size:16px; font-family:inherit; outline:none;
+  }
+  input[type=search]:focus{border-color:var(--accent);}
+  .btn{display:inline-flex; align-items:center; justify-content:center; gap:6px; background:linear-gradient(135deg,var(--accent2),var(--accent)); color:#fff; border:none; border-radius:12px; padding:11px 18px; min-height:44px; font-size:15px; font-weight:700; font-family:inherit; cursor:pointer;}
+  .btn:active{opacity:0.9;}
+
+  .pair{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:12px 14px; margin-bottom:10px;}
+  .pair .pq{font-weight:700; font-size:15px; word-break:break-word;}
+  .pair .pno{color:var(--accent); font-weight:800; margin-right:2px;}
+  .pair .pa{color:var(--muted); font-size:14.5px; margin-top:4px; white-space:pre-wrap; word-break:break-word;}
+  .empty{color:var(--muted); font-size:14px; text-align:center; padding:18px 8px;}
+  .more-wrap{text-align:center; margin:4px 0 14px;}
+  footer.foot{color:var(--muted); font-size:12.5px; text-align:center; padding:10px 0 calc(12px + env(safe-area-inset-bottom)); letter-spacing:0.2px;}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <a class="icon-btn" href="index.html" aria-label="मागे">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>
+    </a>
+    <div class="brand">
+      <img class="logo" src="logo.png" alt="RT Agent">
+      <div class="brand-text">
+        <h1>RT Agent</h1>
+        <span class="ai-badge">AI</span>
+      </div>
+    </div>
+    <div class="top-spacer"></div>
+  </header>
+
+  <div class="card">
+    <h2>प्रश्न-उत्तर</h2>
+    <div class="muted">रोजचे प्रश्न आणि त्यांची झटपट उत्तरं. पानावर एकदा 100 प्रश्न दिसतात — काहीही शोधायचं असेल तर खाली लिहा, मग सगळ्या संग्रहातून शोधून दाखवतं.</div>
+    <label class="field" for="qSearch">प्रश्न शोधा</label>
+    <input type="search" id="qSearch" placeholder="उदा. OTP, वीज बिल, पासपोर्ट" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <div class="muted" id="qCount" style="margin-top:8px;">लोड होत आहे…</div>
+  </div>
+
+  <div id="qList"></div>
+  <div class="more-wrap" id="qMoreWrap" hidden>
+    <button type="button" class="btn" id="qMoreBtn">आणखी 100 दाखवा</button>
+  </div>
+
+  <footer class="foot">Made by Rohan Thakare</footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var PAGE = 100;
+  var all = [];
+  var filtered = [];
+  var shown = 0;
+  var listEl = document.getElementById('qList');
+  var countEl = document.getElementById('qCount');
+  var searchEl = document.getElementById('qSearch');
+  var moreWrap = document.getElementById('qMoreWrap');
+  var moreBtn = document.getElementById('qMoreBtn');
+
+  function norm(s){
+    return String(s || '').toLowerCase().replace(/\s+/g, ' ').trim();
+  }
+
+  function itemEl(item, num){
+    var box = document.createElement('div');
+    box.className = 'pair';
+    var pq = document.createElement('div');
+    pq.className = 'pq';
+    var no = document.createElement('span');
+    no.className = 'pno';
+    no.textContent = num + '.';
+    pq.appendChild(no);
+    pq.appendChild(document.createTextNode(' प्रश्न: ' + item.q));
+    var pa = document.createElement('div');
+    pa.className = 'pa';
+    pa.textContent = 'उत्तर: ' + item.a;
+    box.appendChild(pq);
+    box.appendChild(pa);
+    return box;
+  }
+
+  function updateCount(){
+    if (!all.length){
+      countEl.textContent = 'एकही प्रश्न नाही.';
+      return;
+    }
+    var q = norm(searchEl.value);
+    if (q){
+      countEl.textContent = 'दाखवलेले ' + shown + ' / सापडले ' + filtered.length + ' (एकूण ' + all.length + ')';
+    } else {
+      countEl.textContent = 'दाखवलेले ' + shown + ' / एकूण ' + all.length + ' प्रश्न';
+    }
+  }
+
+  function renderNext(){
+    if (!filtered.length){
+      moreWrap.hidden = true;
+      updateCount();
+      return;
+    }
+    var end = Math.min(shown + PAGE, filtered.length);
+    var frag = document.createDocumentFragment();
+    for (var i = shown; i < end; i++){
+      frag.appendChild(itemEl(filtered[i], i + 1));
+    }
+    listEl.appendChild(frag);
+    shown = end;
+    moreWrap.hidden = shown >= filtered.length;
+    updateCount();
+  }
+
+  function applyFilter(){
+    var q = norm(searchEl.value);
+    listEl.innerHTML = '';
+    shown = 0;
+    if (q){
+      filtered = all.filter(function(it){ return norm(it.q).indexOf(q) >= 0; });
+    } else {
+      filtered = all.slice();
+    }
+    if (!filtered.length){
+      if (q){
+        var e = document.createElement('div');
+        e.className = 'empty';
+        e.textContent = 'याचं उत्तर सापडलं नाही. दुसरा शब्द वापरून शोधा.';
+        listEl.appendChild(e);
+      }
+      moreWrap.hidden = true;
+      updateCount();
+      return;
+    }
+    renderNext();
+  }
+
+  var timer = null;
+  searchEl.addEventListener('input', function(){
+    clearTimeout(timer);
+    timer = setTimeout(applyFilter, 120);
+  });
+
+  moreBtn.addEventListener('click', function(){
+    renderNext();
+  });
+
+  fetch('qa.json', { cache: 'no-store' })
+    .then(function(res){
+      if (!res.ok) throw new Error('bad status');
+      return res.json();
+    })
+    .then(function(data){
+      all = (Array.isArray(data) ? data : []).filter(function(it){
+        return it && typeof it.q === 'string' && typeof it.a === 'string' && it.q.trim() && it.a.trim();
+      });
+      applyFilter();
+    })
+    .catch(function(){
+      countEl.textContent = 'प्रश्न-उत्तरं लोड झाली नाहीत. इंटरनेट तपासा आणि पान पुन्हा उघडा.';
+    });
+})();
+</script>
+</body>
+</html>
