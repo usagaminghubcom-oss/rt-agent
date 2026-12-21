@@ -4,7 +4,6 @@
   var RT = window.RT = {};
   var $ = function(id){ return document.getElementById(id); };
   var uid = function(){ return Date.now() + '_' + Math.random().toString(36).slice(2, 8); };
-
   RT.$ = $;
   RT.uid = uid;
 
@@ -23,15 +22,51 @@
     });
   }
 
+  // ---------- सेटिंग्ज: भाषा ----------
+  var SETTINGS_KEY = 'rtagent_settings_v1';
+  var LANGS = ['mr', 'hi', 'en'];
+  var DEFAULT_SETTINGS = { language: 'mr' };
+  var settings = { language: 'mr' };
+
+  // ---------- भाषांतर (मराठी / हिंदी / English) ----------
+  var I18N = window.RT_I18N || {};
+  var LANG_NAMES = window.RT_LANG_NAMES || { mr: 'मराठी', hi: 'हिंदी', en: 'English' };
+
+  function fmt(s, v){ return String(s).replace('%s', v); }
+  function t(lang, key){
+    var d = I18N[lang] || I18N.mr;
+    if (d[key] != null) return d[key];
+    if (I18N.mr[key] != null) return I18N.mr[key];
+    return key;
+  }
+  function T(key){ return t(settings.language, key); }
+
+  function applyI18n(){
+    document.documentElement.lang = settings.language;
+    var nodes = document.querySelectorAll('[data-i18n]');
+    Array.prototype.forEach.call(nodes, function(el){
+      el.textContent = T(el.getAttribute('data-i18n'));
+    });
+    nodes = document.querySelectorAll('[data-i18n-ph]');
+    Array.prototype.forEach.call(nodes, function(el){
+      el.setAttribute('placeholder', T(el.getAttribute('data-i18n-ph')));
+    });
+    nodes = document.querySelectorAll('[data-i18n-aria]');
+    Array.prototype.forEach.call(nodes, function(el){
+      el.setAttribute('aria-label', T(el.getAttribute('data-i18n-aria')));
+    });
+  }
+  RT.applyI18n = applyI18n;
+
   // ---------- toast ----------
   var toastTimer = null;
   function toast(msg){
-    var t = $('toast');
-    if (!t) return;
-    t.textContent = msg;
-    t.classList.add('show');
+    var el = $('toast');
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.add('show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(function(){ t.classList.remove('show'); }, 2400);
+    toastTimer = setTimeout(function(){ el.classList.remove('show'); }, 2400);
   }
   RT.toast = toast;
 
@@ -39,9 +74,9 @@
   var TABS = ['chat', 'settings'];
   function showTab(name){
     if (TABS.indexOf(name) < 0) name = 'chat';
-    TABS.forEach(function(t){
-      var el = $('tab-' + t);
-      if (el) el.hidden = (t !== name);
+    TABS.forEach(function(tab){
+      var el = $('tab-' + tab);
+      if (el) el.hidden = (tab !== name);
     });
     var isChat = name === 'chat';
     $('menuBtn').hidden = !isChat;
@@ -51,12 +86,8 @@
   }
   RT.showTab = showTab;
 
-  function openDrawer(){
-    $('drawerOverlay').hidden = false;
-  }
-  function closeDrawer(){
-    $('drawerOverlay').hidden = true;
-  }
+  function openDrawer(){ $('drawerOverlay').hidden = false; }
+  function closeDrawer(){ $('drawerOverlay').hidden = true; }
   RT.openDrawer = openDrawer;
   RT.closeDrawer = closeDrawer;
 
@@ -81,20 +112,13 @@
 
   function newChat(){
     var hasUser = chat.some(function(m){ return m.role === 'user'; });
-    if (!hasUser){ toast('आधीच नवीन चॅट आहे'); return; }
-    if (!window.confirm('नवीन चॅट सुरू करायची? सध्याची चॅट काढली जाईल.')) return;
+    if (!hasUser){ toast(T('tNewExists')); return; }
+    if (!window.confirm(T('tNewConfirm'))) return;
     clearChat();
     showTab('chat');
-    toast('नवीन चॅट');
+    toast(T('tNewStarted'));
   }
   onTap($('newChatBtn'), newChat);
-
-  // ---------- सेटिंग्ज: भाषा ----------
-  var SETTINGS_KEY = 'rtagent_settings_v1';
-  var LANGS = ['mr', 'hi', 'en'];
-  var LANG_NAMES = { mr: 'मराठी', hi: 'हिंदी', en: 'English' };
-  var DEFAULT_SETTINGS = { language: 'mr' };
-  var settings = { language: 'mr' };
 
   function loadSettings(){
     var saved = {};
@@ -104,7 +128,7 @@
   }
   function saveSettings(){
     try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); }
-    catch(e){ toast('सेटिंग्ज साठवता आल्या नाहीत'); }
+    catch(e){ toast(T('tSettingsFail')); }
   }
   RT.getSettings = function(){ return settings; };
   RT.getLanguage = function(){ return settings.language; };
@@ -120,24 +144,153 @@
     if (!btn) return;
     var lang = btn.getAttribute('data-lang');
     if (LANGS.indexOf(lang) < 0) return;
-    if (lang === settings.language){ toast('भाषा: ' + LANG_NAMES[lang]); return; }
+    if (lang === settings.language){ toast(fmt(T('toastLang'), LANG_NAMES[lang])); return; }
     settings.language = lang;
     saveSettings();
+    applyI18n();
     renderLang();
-    toast('भाषा: ' + LANG_NAMES[lang]);
+    renderKeys();
+    renderQA();
+    renderChat();
+    updateSendState();
+    toast(fmt(T('toastLang'), LANG_NAMES[lang]));
   });
 
-  function speechLang(){
-    if (settings.language === 'en') return { tts: 'en', web: 'en-IN' };
-    if (settings.language === 'hi') return { tts: 'hi', web: 'hi-IN' };
+  function speechLang(lang){
+    if (lang === 'en') return { tts: 'en', web: 'en-IN' };
+    if (lang === 'hi') return { tts: 'hi', web: 'hi-IN' };
     return { tts: 'mr', web: 'mr-IN' };
   }
 
-  function systemPrompt(){
-    if (settings.language === 'en') return "You are RT Agent, Rohan's AI assistant. Answer in English, simply and to the point.";
-    if (settings.language === 'hi') return 'तू RT Agent है — रोहन का AI सहायक. जवाब हिंदी में, आसान और मुद्देसूद शब्दों में दे.';
-    return 'तू RT Agent आहेस — रोहनचा AI सहाय्यक. उत्तरं मराठीत, सोप्या आणि मुद्देसूद शब्दांत दे.';
+  function systemPrompt(userLang){
+    var base = {
+      mr: 'तू RT Agent आहेस — रोहनचा AI सहाय्यक.',
+      hi: 'तू RT Agent है — रोहन का AI सहायक.',
+      en: "You are RT Agent, Rohan's AI assistant."
+    }[settings.language] || I18N.mr.heroTitle;
+    var same = 'Always reply in the SAME language the user writes in: Marathi question → Marathi answer, Hindi question → Hindi answer, English question → English answer. Never switch the language.';
+    var hint = userLang === 'hi'
+      ? 'The user wrote in Hindi — reply in Hindi.'
+      : (userLang === 'en' ? 'The user wrote in English — reply in English.' : 'The user wrote in Marathi — reply in Marathi.');
+    var style = {
+      mr: 'उत्तर सोप्या आणि मुद्देसूद शब्दांत दे.',
+      hi: 'जवाब आसान और मुद्देसूद शब्दों में दे.',
+      en: 'Answer simply and to the point.'
+    }[userLang] || '';
+    return base + ' ' + same + ' ' + hint + ' ' + style;
   }
+
+  // ---------- मजकूर नॉर्मलाइझ + भाषा ओळख + भाषांतर-जोडणी ----------
+  function norm(s){
+    return String(s || '').normalize('NFC').toLowerCase()
+      .replace(/[।॥?!.,;:"'\u201c\u201d\u2018\u2019()\[\]{}<>\/\\|@#$%^&*_+=~`]/g, ' ')
+      .replace(/\s+/g, ' ').trim();
+  }
+
+  var W = window.RT_WORDS || { mrHint: '', hiHint: '', groups: {}, phrases: {} };
+  var MR_HINT = String(W.mrHint || '').split(' ');
+  var HI_HINT = String(W.hiHint || '').split(' ');
+  var MR_SET = {}, HI_SET = {};
+  MR_HINT.forEach(function(w){ MR_SET[norm(w)] = 1; });
+  HI_HINT.forEach(function(w){ HI_SET[norm(w)] = 1; });
+
+  function detectLang(text){
+    var s = norm(text);
+    if (!s) return settings.language;
+    var devM = s.match(/[\u0900-\u097F]/g);
+    var latM = s.match(/[a-z]/g);
+    var dev = devM ? devM.length : 0;
+    var lat = latM ? latM.length : 0;
+    if (dev === 0) return 'en';
+    if (lat > dev) return 'en';
+    var toks = s.split(' ');
+    var m = 0, h = 0;
+    for (var i = 0; i < toks.length; i++){
+      if (MR_SET[toks[i]]) m++;
+      if (HI_SET[toks[i]]) h++;
+    }
+    if (/[ळऱ]/.test(s)) m += 2;
+    return h > m ? 'hi' : 'mr';
+  }
+  RT.detectLang = detectLang;
+
+  // छोटा मराठी ↔ हिंदी ↔ इंग्रजी शब्दकोश: प्रत्येक गट एकच अर्थ देतो.
+  var GROUPS = W.groups || {};
+  var CANON_WORDS = {};
+  Object.keys(GROUPS).forEach(function(canon){
+    GROUPS[canon].forEach(function(w){
+      var n = norm(w);
+      if (n) CANON_WORDS[n] = canon;
+    });
+  });
+
+  // वाक्यांश (एकापेक्षा जास्त शब्द) प्रथम एका अर्थात बदलतो.
+  var PHRASE_DEFS = W.phrases || {};
+  var CANON_PHRASES = [];
+  Object.keys(PHRASE_DEFS).forEach(function(canon){
+    PHRASE_DEFS[canon].forEach(function(ph){
+      var f = norm(ph);
+      if (f) CANON_PHRASES.push({ c: canon, f: f });
+    });
+  });
+  CANON_PHRASES.sort(function(a, b){ return b.f.length - a.f.length; });
+
+  function canonicalize(text){
+    var s = ' ' + norm(text) + ' ';
+    for (var i = 0; i < CANON_PHRASES.length; i++){
+      var ph = CANON_PHRASES[i];
+      var needle = ' ' + ph.f + ' ';
+      if (s.indexOf(needle) >= 0){
+        s = s.split(needle).join(' ' + ph.c + ' ');
+      }
+    }
+    var toks = s.trim().split(' ');
+    var out = [];
+    for (var j = 0; j < toks.length; j++){
+      if (!toks[j]) continue;
+      out.push(CANON_WORDS[toks[j]] || toks[j]);
+    }
+    return out.join(' ');
+  }
+  RT.canonicalize = canonicalize;
+
+  function findAnswer(query, list){
+    var q = canonicalize(query);
+    if (!q) return null;
+    var qw = q.split(' ');
+    var best = null, bestScore = 0;
+    for (var i = 0; i < list.length; i++){
+      var item = list[i];
+      var tq = canonicalize(item.q);
+      if (!tq) continue;
+      var score = 0;
+      if (tq === q){
+        score = 1000;
+      } else if (tq.indexOf(q) === 0 || q.indexOf(tq) === 0){
+        score = 800 - Math.abs(tq.length - q.length);
+      } else {
+        var tw = tq.split(' ');
+        var used = {};
+        var hit = 0;
+        for (var a = 0; a < qw.length; a++){
+          for (var b = 0; b < tw.length; b++){
+            if (used[b]) continue;
+            if (tw[b] === qw[a] || (qw[a].length >= 3 && tw[b].length >= 3 && (tw[b].indexOf(qw[a]) === 0 || qw[a].indexOf(tw[b]) === 0))){
+              hit++; used[b] = true; break;
+            }
+          }
+        }
+        if (hit > 0){
+          var precision = hit / qw.length;
+          var recall = hit / tw.length;
+          score = Math.round(500 * (0.6 * precision + 0.4 * recall));
+        }
+      }
+      if (score > bestScore){ bestScore = score; best = item; }
+    }
+    return bestScore >= 150 ? best : null;
+  }
+  RT.findAnswer = findAnswer;
 
   // ---------- API की (localStorage) ----------
   var KEYS_STORAGE = 'rtagent_keys_v1';
@@ -165,7 +318,7 @@
   }
   function saveKeys(){
     try { localStorage.setItem(KEYS_STORAGE, JSON.stringify(apiKeys)); }
-    catch(e){ toast('की साठवता आल्या नाहीत'); }
+    catch(e){ toast(T('tKeysStoreFail')); }
   }
   function maskKey(k){
     var s = String(k || '');
@@ -174,13 +327,13 @@
   }
 
   function renderKeys(){
-    $('keyCount').textContent = apiKeys.length + ' / ' + MAX_KEYS + ' की';
+    $('keyCount').textContent = fmt(T('keyCount'), apiKeys.length);
     var box = $('keyList');
     box.innerHTML = '';
     if (!apiKeys.length){
       var d = document.createElement('div');
       d.className = 'empty';
-      d.textContent = 'अजून एकही की जोडलेली नाही.';
+      d.textContent = T('keysEmpty');
       box.appendChild(d);
       return;
     }
@@ -192,16 +345,16 @@
       top.className = 'kt';
       var name = document.createElement('div');
       name.className = 'kname';
-      name.textContent = (k.label || 'API') + (idx === 0 ? '  (पहिली)' : '');
+      name.textContent = (k.label || 'API') + (idx === 0 ? '  ' + T('keyFirst') : '');
       var sw = document.createElement('label');
       sw.className = 'switch';
-      sw.setAttribute('aria-label', 'की चालू/बंद');
+      sw.setAttribute('aria-label', T('keyToggle'));
       var chk = document.createElement('input');
       chk.type = 'checkbox';
       chk.checked = k.enabled !== false;
       chk.addEventListener('change', function(){
         k.enabled = chk.checked; saveKeys();
-        toast(k.enabled ? 'की चालू केली' : 'की बंद केली');
+        toast(k.enabled ? T('tKeyOn') : T('tKeyOff'));
       });
       var sl = document.createElement('span');
       sw.appendChild(chk); sw.appendChild(sl);
@@ -217,29 +370,29 @@
       acts.className = 'kacts';
 
       var up = document.createElement('button');
-      up.type = 'button'; up.className = 'chip-btn'; up.textContent = 'वर'; up.setAttribute('aria-label', 'वर सरकवा');
+      up.type = 'button'; up.className = 'chip-btn'; up.textContent = T('keyUp'); up.setAttribute('aria-label', T('keyUp'));
       if (idx === 0) up.disabled = true;
       onTap(up, function(){
-        if (idx <= 0){ toast('आधीच सर्वात वर आहे'); return; }
+        if (idx <= 0){ toast(T('tKeyUpFirst')); return; }
         var tmp = apiKeys[idx - 1]; apiKeys[idx - 1] = apiKeys[idx]; apiKeys[idx] = tmp;
-        saveKeys(); renderKeys(); toast('वर सरकवली');
+        saveKeys(); renderKeys(); toast(T('tKeyUp'));
       });
 
       var down = document.createElement('button');
-      down.type = 'button'; down.className = 'chip-btn'; down.textContent = 'खाली'; down.setAttribute('aria-label', 'खाली सरकवा');
+      down.type = 'button'; down.className = 'chip-btn'; down.textContent = T('keyDown'); down.setAttribute('aria-label', T('keyDown'));
       if (idx === apiKeys.length - 1) down.disabled = true;
       onTap(down, function(){
-        if (idx >= apiKeys.length - 1){ toast('आधीच सर्वात खाली आहे'); return; }
+        if (idx >= apiKeys.length - 1){ toast(T('tKeyDownLast')); return; }
         var tmp = apiKeys[idx + 1]; apiKeys[idx + 1] = apiKeys[idx]; apiKeys[idx] = tmp;
-        saveKeys(); renderKeys(); toast('खाली सरकवली');
+        saveKeys(); renderKeys(); toast(T('tKeyDown'));
       });
 
       var del = document.createElement('button');
-      del.type = 'button'; del.className = 'chip-btn danger'; del.textContent = 'काढा';
+      del.type = 'button'; del.className = 'chip-btn danger'; del.textContent = T('keyDelete');
       onTap(del, function(){
         apiKeys = apiKeys.filter(function(x){ return x.id !== k.id; });
         saveKeys(); renderKeys();
-        toast('की काढली');
+        toast(T('tKeyDel'));
       });
 
       acts.appendChild(up); acts.appendChild(down); acts.appendChild(del);
@@ -249,24 +402,48 @@
   }
   RT.renderKeys = renderKeys;
 
+  function syncKeyPreset(){
+    var sel = $('keyPreset').value;
+    $('keyCustom').hidden = sel !== 'custom';
+  }
   $('keyPreset').addEventListener('change', function(){
-    var p = PRESETS[$('keyPreset').value];
-    if (!p) return;
-    $('keyLabel').value = p.label;
-    $('keyBaseUrl').value = p.baseUrl;
-    $('keyModel').value = p.model;
+    syncKeyPreset();
+    if (PRESETS[$('keyPreset').value]) $('keyValue').focus();
   });
 
   onTap($('keyAddBtn'), function(){
-    if (apiKeys.length >= MAX_KEYS){ toast('20 की पूर्ण झाल्या — आधी एक काढा'); return; }
-    var label = $('keyLabel').value.trim();
-    var baseUrl = $('keyBaseUrl').value.trim();
-    var model = $('keyModel').value.trim();
+    var form = $('keyForm');
+    var opening = form.hidden;
+    form.hidden = !opening;
+    if (opening){
+      syncKeyPreset();
+      $('keyPreset').focus();
+    }
+  });
+
+  onTap($('keyCancelBtn'), function(){
+    $('keyForm').hidden = true;
+  });
+
+  onTap($('keySaveBtn'), function(){
+    if (apiKeys.length >= MAX_KEYS){ toast(T('tKeyFull')); return; }
+    var sel = $('keyPreset').value;
     var key = $('keyValue').value.trim();
-    if (!baseUrl){ toast('Base URL लिहा'); return; }
-    if (!/^https?:\/\//i.test(baseUrl)){ toast('Base URL https:// ने सुरू व्हायला हवा'); return; }
-    if (!model){ toast('Model लिहा'); return; }
-    if (!key){ toast('API Key लिहा'); return; }
+    var label = '', baseUrl = '', model = '';
+    if (sel === 'custom'){
+      label = $('keyLabel').value.trim();
+      baseUrl = $('keyBaseUrl').value.trim();
+      model = $('keyModel').value.trim();
+      if (!baseUrl){ toast(T('tNeedBaseUrl')); $('keyBaseUrl').focus(); return; }
+      if (!/^https?:\/\//i.test(baseUrl)){ toast(T('tBadBaseUrl')); $('keyBaseUrl').focus(); return; }
+      if (!model){ toast(T('tNeedModel')); $('keyModel').focus(); return; }
+    } else if (PRESETS[sel]){
+      var p = PRESETS[sel];
+      label = p.label; baseUrl = p.baseUrl; model = p.model;
+    } else {
+      toast(T('tNeedProvider')); $('keyPreset').focus(); return;
+    }
+    if (!key){ toast(T('tNeedKey')); $('keyValue').focus(); return; }
     apiKeys.push({ id: uid(), label: label || 'API', baseUrl: baseUrl.replace(/\/+$/, ''), model: model, key: key, enabled: true });
     saveKeys();
     $('keyValue').value = '';
@@ -274,8 +451,10 @@
     $('keyLabel').value = '';
     $('keyModel').value = '';
     $('keyBaseUrl').value = '';
+    $('keyForm').hidden = true;
+    syncKeyPreset();
     renderKeys();
-    toast('की जोडली');
+    toast(T('tKeyAdded'));
   });
 
   // ---------- शिकवलेलं (प्रश्न-उत्तर संग्रह) ----------
@@ -292,60 +471,17 @@
   }
   function saveQA(){
     try { localStorage.setItem(QA_KEY, JSON.stringify(qaList)); }
-    catch(e){ toast('फोनमध्ये साठवता आलं नाही'); }
-  }
-
-  function norm(s){
-    return String(s || '').normalize('NFC').toLowerCase()
-      .replace(/[।॥?!.,;:"'\u201c\u201d\u2018\u2019()\[\]{}<>\/\\|@#$%^&*_+=~`]/g, ' ')
-      .replace(/\s+/g, ' ').trim();
-  }
-
-  function findAnswer(query, list){
-    var q = norm(query);
-    if (!q) return null;
-    var qw = q.split(' ');
-    var best = null, bestScore = 0;
-    for (var i = 0; i < list.length; i++){
-      var item = list[i];
-      var t = norm(item.q);
-      if (!t) continue;
-      var score = 0;
-      if (t === q){
-        score = 1000;
-      } else if (t.indexOf(q) === 0 || q.indexOf(t) === 0){
-        score = 800 - Math.abs(t.length - q.length);
-      } else {
-        var tw = t.split(' ');
-        var used = {};
-        var hit = 0;
-        for (var a = 0; a < qw.length; a++){
-          for (var b = 0; b < tw.length; b++){
-            if (used[b]) continue;
-            if (tw[b] === qw[a] || (qw[a].length >= 3 && (tw[b].indexOf(qw[a]) === 0 || qw[a].indexOf(tw[b]) === 0))){
-              hit++; used[b] = true; break;
-            }
-          }
-        }
-        if (hit > 0){
-          var precision = hit / qw.length;
-          var recall = hit / tw.length;
-          score = Math.round(500 * (0.6 * precision + 0.4 * recall));
-        }
-      }
-      if (score > bestScore){ bestScore = score; best = item; }
-    }
-    return bestScore >= 150 ? best : null;
+    catch(e){ toast(T('tQaStoreFail')); }
   }
 
   function renderQA(){
-    $('qaCount').textContent = 'एकूण ' + qaList.length;
+    $('qaCount').textContent = fmt(T('qaTotal'), qaList.length);
     var box = $('qaList');
     box.innerHTML = '';
     if (!qaList.length){
       var d = document.createElement('div');
       d.className = 'empty';
-      d.textContent = 'अजून काही शिकवलेलं नाही.';
+      d.textContent = T('qaEmpty');
       box.appendChild(d);
       return;
     }
@@ -364,11 +500,11 @@
       var del = document.createElement('button');
       del.type = 'button';
       del.className = 'btn danger small';
-      del.textContent = 'काढा';
+      del.textContent = T('qaDelete');
       onTap(del, function(){
         qaList = qaList.filter(function(it){ return it.id !== item.id; });
         saveQA(); renderQA();
-        toast('काढलं');
+        toast(T('tQaDeleted'));
       });
       row.appendChild(txt); row.appendChild(del);
       box.appendChild(row);
@@ -379,18 +515,18 @@
   onTap($('qaSaveBtn'), function(){
     var q = $('qaNewQ').value.trim();
     var a = $('qaNewA').value.trim();
-    if (!q){ toast('आधी प्रश्न लिहा'); $('qaNewQ').focus(); return; }
-    if (!a){ toast('आधी उत्तर लिहा'); $('qaNewA').focus(); return; }
-    var nq = norm(q);
+    if (!q){ toast(T('tQaNeedQ')); $('qaNewQ').focus(); return; }
+    if (!a){ toast(T('tQaNeedA')); $('qaNewA').focus(); return; }
+    var nq = canonicalize(q);
     var existing = null;
-    for (var i = 0; i < qaList.length; i++){ if (norm(qaList[i].q) === nq){ existing = qaList[i]; break; } }
+    for (var i = 0; i < qaList.length; i++){ if (canonicalize(qaList[i].q) === nq){ existing = qaList[i]; break; } }
     if (existing){ existing.a = a; existing.q = q; }
     else { qaList.push({ id: uid(), q: q, a: a }); }
     saveQA();
     $('qaNewQ').value = '';
     $('qaNewA').value = '';
     renderQA();
-    toast(existing ? 'उत्तर बदललं' : 'शिकवलं');
+    toast(existing ? T('tQaUpdated') : T('tQaSaved'));
   });
 
   // ---------- कॉपी ----------
@@ -405,12 +541,12 @@
       document.execCommand('copy');
       ta.remove();
       done();
-    } catch(e){ toast('कॉपी करता आलं नाही'); }
+    } catch(e){ toast(T('tCopyFail')); }
   }
   function copyText(text, btn){
     function done(){
-      toast('कॉपी झालं');
-      if (btn){ btn.textContent = 'कॉपी झालं'; setTimeout(function(){ btn.textContent = 'कॉपी'; }, 1400); }
+      toast(T('tCopiedShort'));
+      if (btn){ btn.textContent = T('copied'); setTimeout(function(){ btn.textContent = T('copy'); }, 1400); }
     }
     if (window.RtAgent && typeof window.RtAgent.copyText === 'function'){
       try { window.RtAgent.copyText(text); done(); return; } catch(e){}
@@ -428,7 +564,7 @@
   function refreshSpeakBtns(){
     var btns = document.querySelectorAll('[data-speak]');
     Array.prototype.forEach.call(btns, function(b){
-      b.textContent = (b.getAttribute('data-speak') === speakingMsgId) ? 'थांबा' : 'ऐक';
+      b.textContent = (b.getAttribute('data-speak') === speakingMsgId) ? T('stopListen') : T('listen');
     });
   }
   function stopSpeak(){
@@ -447,13 +583,13 @@
     stopSpeak();
     speakingMsgId = m.id;
     refreshSpeakBtns();
-    var L = speechLang();
+    var L = speechLang(detectLang(m.text));
     if (window.RtAgent && typeof window.RtAgent.speak === 'function'){
       try { window.RtAgent.speak(m.text, L.tts, 1); return; } catch(e){}
     }
     if (!('speechSynthesis' in window)){
       speakingMsgId = null; refreshSpeakBtns();
-      toast('या फोनमध्ये आवाजाची सुविधा नाही');
+      toast(T('tNoVoice'));
       return;
     }
     try {
@@ -466,7 +602,7 @@
       window.speechSynthesis.speak(u);
     } catch(e){
       speakingMsgId = null; refreshSpeakBtns();
-      toast('आवाज चालला नाही');
+      toast(T('tVoiceFail'));
     }
   }
 
@@ -485,9 +621,9 @@
       input.value = (input.value ? input.value + ' ' : '') + String(text).trim();
       autoGrowInput();
       updateSendState();
-      toast('ऐकलं');
+      toast(T('tHeard'));
     } else {
-      toast('आवाज ऐकला नाही');
+      toast(T('tNotHeard'));
     }
   };
   function stopMic(){
@@ -498,33 +634,33 @@
     if (webRecognition){ try { webRecognition.stop(); } catch(e){} webRecognition = null; }
   }
   function startMic(){
-    if (recognizing){ stopMic(); toast('मायक्रोफोन बंद'); return; }
+    if (recognizing){ stopMic(); toast(T('tMicOff')); return; }
     if (window.RtAgent && typeof window.RtAgent.startListening === 'function'){
-      var L = speechLang();
-      try { setMicUi(true); window.RtAgent.startListening(L.tts); toast('बोला…'); }
-      catch(e){ setMicUi(false); toast('मायक्रोफोन चालला नाही'); }
+      var L = speechLang(settings.language);
+      try { setMicUi(true); window.RtAgent.startListening(L.tts); toast(T('tSpeakNow')); }
+      catch(e){ setMicUi(false); toast(T('tMicFail')); }
       return;
     }
     var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SR){ toast('या फोनमध्ये आवाज ऐकण्याची सुविधा नाही'); $('chatInput').focus(); return; }
+    if (!SR){ toast(T('tNoMic')); $('chatInput').focus(); return; }
     try {
       var rec = new SR();
       webRecognition = rec;
-      rec.lang = speechLang().web;
+      rec.lang = speechLang(settings.language).web;
       rec.interimResults = false;
       rec.maxAlternatives = 1;
       rec.onresult = function(ev){
-        var t = ev.results && ev.results[0] && ev.results[0][0] ? ev.results[0][0].transcript : '';
-        RT.onSpeechResult(t);
+        var heard = ev.results && ev.results[0] && ev.results[0][0] ? ev.results[0][0].transcript : '';
+        RT.onSpeechResult(heard);
       };
-      rec.onerror = function(){ setMicUi(false); webRecognition = null; toast('आवाज ऐकला नाही'); };
+      rec.onerror = function(){ setMicUi(false); webRecognition = null; toast(T('tNotHeard')); };
       rec.onend = function(){ setMicUi(false); webRecognition = null; };
       setMicUi(true);
       rec.start();
-      toast('बोला…');
+      toast(T('tSpeakNow'));
     } catch(e){
       setMicUi(false); webRecognition = null;
-      toast('मायक्रोफोन चालला नाही');
+      toast(T('tMicFail'));
     }
   }
   onTap($('micBtn'), startMic);
@@ -560,7 +696,7 @@
       if (m.source === 'qa'){
         var tag = document.createElement('div');
         tag.className = 'tag';
-        tag.textContent = 'शिकवलेलं उत्तर';
+        tag.textContent = T('tagQa');
         wrap.appendChild(tag);
       }
       var actions = document.createElement('div');
@@ -568,13 +704,13 @@
       var copyBtn = document.createElement('button');
       copyBtn.type = 'button';
       copyBtn.className = 'act-btn';
-      copyBtn.textContent = 'कॉपी';
+      copyBtn.textContent = T('copy');
       onTap(copyBtn, function(){ copyText(m.text, copyBtn); });
       var speakBtn = document.createElement('button');
       speakBtn.type = 'button';
       speakBtn.className = 'act-btn';
       speakBtn.setAttribute('data-speak', m.id);
-      speakBtn.textContent = (speakingMsgId === m.id) ? 'थांबा' : 'ऐक';
+      speakBtn.textContent = (speakingMsgId === m.id) ? T('stopListen') : T('listen');
       onTap(speakBtn, function(){ speakMsg(m); });
       actions.appendChild(copyBtn);
       actions.appendChild(speakBtn);
@@ -616,7 +752,7 @@
     }
   }
 
-  function callApi(keys, messages){
+  function callApi(keys, messages, lang){
     var idx = 0;
     var lastErr = '';
     function next(){
@@ -640,19 +776,19 @@
           return p.then(function(j){
             var detail = '';
             if (j && j.error) detail = typeof j.error === 'string' ? j.error : (j.error.message || '');
-            lastErr = (k.label || 'की') + ': ' + res.status + (detail ? ' — ' + String(detail).slice(0, 100) : '');
+            lastErr = (k.label || t(lang, 'apiKeyWord')) + ': ' + res.status + (detail ? ' — ' + String(detail).slice(0, 100) : '');
             return next();
           });
         }
         return res.json().then(function(data){
           var text = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
           if (text && String(text).trim()) return { ok: true, text: String(text).trim(), label: k.label || 'API' };
-          lastErr = (k.label || 'की') + ': रिकामं उत्तर आलं';
+          lastErr = (k.label || t(lang, 'apiKeyWord')) + ': ' + t(lang, 'emptyReply');
           return next();
         });
       }).catch(function(e){
         if (timer) clearTimeout(timer);
-        lastErr = (k.label || 'की') + ': ' + (e && e.name === 'AbortError' ? 'वेळ संपला' : 'जोडणी झाली नाही');
+        lastErr = (k.label || t(lang, 'apiKeyWord')) + ': ' + (e && e.name === 'AbortError' ? t(lang, 'timeoutErr') : t(lang, 'netErr'));
         return next();
       });
     }
@@ -660,23 +796,24 @@
   }
 
   function getAnswer(text){
+    var userLang = detectLang(text);
     var keys = apiKeys.filter(function(k){ return k.enabled !== false && k.key && k.baseUrl && k.model; });
     if (keys.length){
       var hist = chat.filter(function(m){
         return m.role === 'user' || (m.role === 'assistant' && (m.source === 'api' || m.source === 'qa'));
       }).slice(-8);
-      var msgs = [{ role: 'system', content: systemPrompt() }];
+      var msgs = [{ role: 'system', content: systemPrompt(userLang) }];
       hist.forEach(function(m){ msgs.push({ role: m.role, content: m.text }); });
-      return callApi(keys, msgs).then(function(res){
+      return callApi(keys, msgs, userLang).then(function(res){
         if (res.ok) return { text: res.text, source: 'api' };
         var qa = findAnswer(text, qaList);
         if (qa) return { text: qa.a, source: 'qa' };
-        return { text: 'उत्तर आलं नाही. ' + (res.error ? res.error + '. ' : '') + 'सेटिंग्ज → API की तपासा, किंवा सेटिंग्ज → शिकवलेलं मध्ये हे उत्तर साठवा.', source: 'error' };
+        return { text: fmt(t(userLang, 'answerError'), res.error ? res.error + '. ' : ''), source: 'error' };
       });
     }
     var hit = findAnswer(text, qaList);
     if (hit) return Promise.resolve({ text: hit.a, source: 'qa' });
-    return Promise.resolve({ text: 'याचं उत्तर माझ्याकडे शिकवलेलं नाही. सेटिंग्ज → API की मध्ये तुमची की जोडा, मग मी कोणत्याही प्रश्नाचं उत्तर देईन. (किंवा सेटिंग्ज → शिकवलेलं मध्ये हे उत्तर साठवा.)', source: 'qa_miss' });
+    return Promise.resolve({ text: t(userLang, 'answerQaMiss'), source: 'qa_miss' });
   }
 
   function finishAnswer(ans){
@@ -691,10 +828,10 @@
   }
 
   function sendChat(){
-    if (sending){ toast('उत्तर येत आहे…'); return; }
+    if (sending){ toast(T('tSending')); return; }
     var input = $('chatInput');
     var text = input.value.trim();
-    if (!text){ toast('आधी काही लिहा'); input.focus(); return; }
+    if (!text){ toast(T('tEmptySend')); input.focus(); return; }
     input.value = '';
     input.style.height = 'auto';
     stopSpeak();
@@ -711,7 +848,8 @@
     showTyping(true);
 
     getAnswer(text).then(finishAnswer).catch(function(){
-      finishAnswer({ text: 'काहीतरी चूक झाली. पुन्हा प्रयत्न करा.', source: 'error' });
+      var userLang = detectLang(text);
+      finishAnswer({ text: t(userLang, 'tErrorGeneric'), source: 'error' });
     });
   }
 
@@ -749,6 +887,7 @@
     if (inited) return;
     inited = true;
     loadSettings();
+    applyI18n();
     loadKeys();
     loadQA();
     loadChat();
