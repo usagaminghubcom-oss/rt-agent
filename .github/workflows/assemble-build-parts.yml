@@ -25,8 +25,11 @@ jobs:
               if len(info['parts']) != info['n'] or any(i not in info['parts'] for i in range(info['n'])):
                   print('waiting', key, len(info['parts']), '/', info['n'])
                   continue
-              b64 = ''.join(open(info['parts'][i], encoding='ascii').read().strip() for i in range(info['n']))
-              data = gzip.decompress(base64.b64decode(b64))
+              raw = ''
+              for i in range(info['n']):
+                  lines = open(info['parts'][i], encoding='utf-8').read().splitlines()
+                  raw += ''.join(ln.strip() for ln in lines if ln.strip() and not ln.strip().startswith('#'))
+              data = gzip.decompress(base64.b64decode(raw))
               open(key, 'wb').write(data)
               print('assembled', key, len(data))
           PY
