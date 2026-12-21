@@ -261,7 +261,7 @@
     var best = null, bestScore = 0;
     for (var i = 0; i < list.length; i++){
       var item = list[i];
-      var tq = canonicalize(item.q);
+      var tq = item._cq || (item._cq = canonicalize(item.q));
       if (!tq) continue;
       var score = 0;
       if (tq === q){
@@ -458,8 +458,29 @@
   });
 
   // ---------- शिकवलेलं (प्रश्न-उत्तर संग्रह) ----------
+  // qa.json (डिफॉल्ट संग्रह) + या फोनमध्ये जोडलेले प्रश्न (localStorage) एकत्र.
   var QA_KEY = 'rtagent_qa_v1';
+  var QA_BASE_URL = 'qa.json';
   var qaList = [];
+  var baseQA = [];
+  var mergedQA = [];
+
+  function rebuildQA(){
+    var seen = {};
+    var out = [];
+    qaList.forEach(function(it){
+      var c = canonicalize(it.q);
+      it._cq = c;
+      if (c) seen[c] = 1;
+      out.push(it);
+    });
+    baseQA.forEach(function(it){
+      var c = it._cq || (it._cq = canonicalize(it.q));
+      if (c && !seen[c]){ seen[c] = 1; out.push(it); }
+    });
+    mergedQA = out;
+  }
+  RT.rebuildQA = rebuildQA;
 
   function loadQA(){
     try {
@@ -468,6 +489,26 @@
       qaList = Array.isArray(data) ? data.filter(function(it){ return it && typeof it.q === 'string' && typeof it.a === 'string'; }) : [];
       qaList.forEach(function(it){ if (!it.id) it.id = uid(); });
     } catch(e){ qaList = []; }
+    rebuildQA();
+  }
+
+  function loadBaseQA(){
+    if (typeof fetch !== 'function') return;
+    fetch(QA_BASE_URL, { cache: 'no-store' })
+      .then(function(res){
+        if (!res.ok) throw new Error('bad status');
+        return res.json();
+      })
+      .then(function(data){
+        baseQA = (Array.isArray(data) ? data : []).filter(function(it){
+          return it && typeof it.q === 'string' && typeof it.a === 'string' && it.q.trim() && it.a.trim();
+        }).map(function(it, i){
+          return { id: 'base_' + i, q: it.q.trim(), a: it.a.trim(), base: true };
+        });
+        rebuildQA();
+        renderQA();
+      })
+      .catch(function(){ /* qa.json न आला तर फोनमधलेच उत्तरं चालू राहतात */ });
   }
   function saveQA(){
     try { localStorage.setItem(QA_KEY, JSON.stringify(qaList)); }
@@ -475,13 +516,13 @@
   }
 
   function renderQA(){
-    $('qaCount').textContent = fmt(T('qaTotal'), qaList.length);
+    $('qaCount').textContent = fmt(T('qaTotal'), mergedQA.length);
     var box = $('qaList');
     box.innerHTML = '';
     if (!qaList.length){
       var d = document.createElement('div');
       d.className = 'empty';
-      d.textContent = T('qaEmpty');
+      d.textContent = baseQA.length ? fmt(T('qaDefaultNote'), baseQA.length) : T('qaEmpty');
       box.appendChild(d);
       return;
     }
@@ -503,7 +544,7 @@
       del.textContent = T('qaDelete');
       onTap(del, function(){
         qaList = qaList.filter(function(it){ return it.id !== item.id; });
-        saveQA(); renderQA();
+        saveQA(); rebuildQA(); renderQA();
         toast(T('tQaDeleted'));
       });
       row.appendChild(txt); row.appendChild(del);
@@ -520,9 +561,10 @@
     var nq = canonicalize(q);
     var existing = null;
     for (var i = 0; i < qaList.length; i++){ if (canonicalize(qaList[i].q) === nq){ existing = qaList[i]; break; } }
-    if (existing){ existing.a = a; existing.q = q; }
+    if (existing){ existing.a = a; existing.q = q; existing._cq = null; }
     else { qaList.push({ id: uid(), q: q, a: a }); }
     saveQA();
+    rebuildQA();
     $('qaNewQ').value = '';
     $('qaNewA').value = '';
     renderQA();
@@ -806,12 +848,12 @@
       hist.forEach(function(m){ msgs.push({ role: m.role, content: m.text }); });
       return callApi(keys, msgs, userLang).then(function(res){
         if (res.ok) return { text: res.text, source: 'api' };
-        var qa = findAnswer(text, qaList);
+        var qa = findAnswer(text, mergedQA);
         if (qa) return { text: qa.a, source: 'qa' };
         return { text: fmt(t(userLang, 'answerError'), res.error ? res.error + '. ' : ''), source: 'error' };
       });
     }
-    var hit = findAnswer(text, qaList);
+    var hit = findAnswer(text, mergedQA);
     if (hit) return Promise.resolve({ text: hit.a, source: 'qa' });
     return Promise.resolve({ text: t(userLang, 'answerQaMiss'), source: 'qa_miss' });
   }
@@ -890,6 +932,7 @@
     applyI18n();
     loadKeys();
     loadQA();
+    loadBaseQA();
     loadChat();
     closeDrawer();
     renderLang();
