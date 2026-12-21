@@ -254,10 +254,34 @@
   }
   RT.canonicalize = canonicalize;
 
+  // ---------- शिकवलेलं उत्तर शोध: कडक जुळणी ----------
+  // फक्त स्पष्टपणे तोच प्रश्न असेल तरच उत्तर. एकटा साधा शब्द (का/हो/आहे/काय) जुळून चुकीचं उत्तर येऊ नये.
+  var QA_STOP = {};
+  ('what why how when where who yes no you your i can do want know say good bad thanks thank hello bye ' +
+   'आहे आहेस आहेत आहात आहोत आणि पण खूप म्हणजे यात मध्ये साठी करायचे करायचा करायचं करायची करावे करावा करावी करावं झाल्यास असल्यास असते असेल करून तर ना एक हे हा ही ते ती तो चा ची चे ला ने वर खाली ' +
+   'है हैं हूँ हूं क्या कैसा कैसी कैसे करो करें कीजिए और लेकिन बहुत अच्छा ठीक').split(/\s+/).forEach(function(w){
+    if (w) QA_STOP[w] = 1;
+  });
+
+  function sigTokens(cq){
+    var out = [], seen = {};
+    var toks = String(cq || '').split(' ');
+    for (var i = 0; i < toks.length; i++){
+      var tk = toks[i];
+      if (tk && !QA_STOP[tk] && !seen[tk]){ seen[tk] = 1; out.push(tk); }
+    }
+    return out;
+  }
+  function tokMatch(a, b){
+    if (a === b) return true;
+    if (a.length >= 4 && b.length >= 4 && (a.indexOf(b) === 0 || b.indexOf(a) === 0)) return true;
+    return false;
+  }
+
   function findAnswer(query, list){
     var q = canonicalize(query);
     if (!q) return null;
-    var qw = q.split(' ');
+    var qSig = sigTokens(q);
     var best = null, bestScore = 0;
     for (var i = 0; i < list.length; i++){
       var item = list[i];
@@ -266,31 +290,35 @@
       var score = 0;
       if (tq === q){
         score = 1000;
-      } else if (tq.indexOf(q) === 0 || q.indexOf(tq) === 0){
-        score = 800 - Math.abs(tq.length - q.length);
-      } else {
-        var tw = tq.split(' ');
+      } else if (qSig.length){
+        var tSig = sigTokens(tq);
+        if (!tSig.length) continue;
         var used = {};
         var hit = 0;
-        for (var a = 0; a < qw.length; a++){
-          for (var b = 0; b < tw.length; b++){
+        for (var a = 0; a < qSig.length; a++){
+          for (var b = 0; b < tSig.length; b++){
             if (used[b]) continue;
-            if (tw[b] === qw[a] || (qw[a].length >= 3 && tw[b].length >= 3 && (tw[b].indexOf(qw[a]) === 0 || qw[a].indexOf(tw[b]) === 0))){
-              hit++; used[b] = true; break;
-            }
+            if (tokMatch(qSig[a], tSig[b])){ hit++; used[b] = true; break; }
           }
         }
         if (hit > 0){
-          var precision = hit / qw.length;
-          var recall = hit / tw.length;
-          score = Math.round(500 * (0.6 * precision + 0.4 * recall));
+          var qCov = hit / qSig.length;
+          var tCov = hit / tSig.length;
+          var ok = qSig.length >= 2 ? (qCov >= 0.75 && tCov >= 0.5) : (hit === 1 && tCov >= 0.3);
+          if (ok) score = Math.round(1000 * (0.7 * qCov + 0.3 * tCov));
         }
       }
       if (score > bestScore){ bestScore = score; best = item; }
     }
-    return bestScore >= 150 ? best : null;
+    return bestScore > 0 ? best : null;
   }
   RT.findAnswer = findAnswer;
+
+  var QA_MISS = {
+    mr: 'हे माझ्याकडे शिकवलेलं नाही. कृपया दुसऱ्या शब्दांत विचारा.',
+    hi: 'यह मेरे पास सिखाया नहीं गया है. कृपया दूसरे शब्दों में पूछें.',
+    en: "I haven't been taught this yet. Please ask in different words."
+  };
 
   // ---------- API की (localStorage) ----------
   var KEYS_STORAGE = 'rtagent_keys_v1';
@@ -458,9 +486,10 @@
   });
 
   // ---------- शिकवलेलं (प्रश्न-उत्तर संग्रह) ----------
-  // qa.json (डिफॉल्ट संग्रह) + या फोनमध्ये जोडलेले प्रश्न (localStorage) एकत्र.
+  // qa.json + qa-extra.json (डिफॉल्ट संग्रह) + या फोनमध्ये जोडलेले प्रश्न (localStorage) एकत्र.
   var QA_KEY = 'rtagent_qa_v1';
   var QA_BASE_URL = 'qa.json';
+  var QA_EXTRA_URL = 'qa-extra.json';
   var qaList = [];
   var baseQA = [];
   var mergedQA = [];
@@ -494,21 +523,28 @@
 
   function loadBaseQA(){
     if (typeof fetch !== 'function') return;
-    fetch(QA_BASE_URL, { cache: 'no-store' })
-      .then(function(res){
-        if (!res.ok) throw new Error('bad status');
-        return res.json();
-      })
-      .then(function(data){
-        baseQA = (Array.isArray(data) ? data : []).filter(function(it){
-          return it && typeof it.q === 'string' && typeof it.a === 'string' && it.q.trim() && it.a.trim();
-        }).map(function(it, i){
-          return { id: 'base_' + i, q: it.q.trim(), a: it.a.trim(), base: true };
-        });
-        rebuildQA();
-        renderQA();
-      })
-      .catch(function(){ /* qa.json न आला तर फोनमधलेच उत्तरं चालू राहतात */ });
+    function getList(url){
+      return fetch(url, { cache: 'no-store' })
+        .then(function(res){
+          if (!res.ok) throw new Error('bad status');
+          return res.json();
+        })
+        .then(function(data){
+          return (Array.isArray(data) ? data : []).filter(function(it){
+            return it && typeof it.q === 'string' && typeof it.a === 'string' && it.q.trim() && it.a.trim();
+          });
+        })
+        .catch(function(){ return []; });
+    }
+    Promise.all([getList(QA_BASE_URL), getList(QA_EXTRA_URL)]).then(function(lists){
+      var data = lists[0].concat(lists[1]);
+      if (!data.length) return;
+      baseQA = data.map(function(it, i){
+        return { id: 'base_' + i, q: it.q.trim(), a: it.a.trim(), base: true };
+      });
+      rebuildQA();
+      renderQA();
+    });
   }
   function saveQA(){
     try { localStorage.setItem(QA_KEY, JSON.stringify(qaList)); }
@@ -855,7 +891,7 @@
     }
     var hit = findAnswer(text, mergedQA);
     if (hit) return Promise.resolve({ text: hit.a, source: 'qa' });
-    return Promise.resolve({ text: t(userLang, 'answerQaMiss'), source: 'qa_miss' });
+    return Promise.resolve({ text: QA_MISS[userLang] || QA_MISS.mr, source: 'qa_miss' });
   }
 
   function finishAnswer(ans){
