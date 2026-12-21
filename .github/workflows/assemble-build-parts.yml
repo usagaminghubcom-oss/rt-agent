@@ -1,0 +1,43 @@
+name: Assemble build parts
+on:
+  push:
+    paths:
+      - 'build-parts/**'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  assemble:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Assemble files from base64 gzip parts
+        run: |
+          python3 - <<'PY'
+          import glob, re, os, base64, gzip, json
+          files = {}
+          for f in glob.glob('build-parts/*'):
+              m = re.match(r'(.+)\.b64\.p(\d+)-(\d+)\.txt$', os.path.basename(f))
+              if not m: continue
+              key, i, n = m.group(1), int(m.group(2)), int(m.group(3))
+              files.setdefault(key, {'n': n, 'parts': {}})['parts'][i] = f
+          for key, info in sorted(files.items()):
+              if len(info['parts']) != info['n'] or any(i not in info['parts'] for i in range(info['n'])):
+                  print('waiting', key, len(info['parts']), '/', info['n'])
+                  continue
+              b64 = ''.join(open(info['parts'][i], encoding='ascii').read().strip() for i in range(info['n']))
+              data = gzip.decompress(base64.b64decode(b64))
+              open(key, 'wb').write(data)
+              print('assembled', key, len(data))
+          PY
+          node --check app-core.js
+          node --check app-i18n.js
+          python3 -c "import json;d=json.load(open('qa.json',encoding='utf-8'));print('qa pairs:',len(d))"
+      - name: Commit
+        run: |
+          git config user.name "rtagent-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add qa.json app-core.js app-i18n.js
+          if git diff --cached --quiet; then echo "no changes"; exit 0; fi
+          git commit -m "Load Q&A board into RT Agent (qa.json, app-core.js, app-i18n.js)"
+          git push
