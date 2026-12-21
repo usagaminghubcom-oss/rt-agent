@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f5f7fb">
+<meta name="theme-color" content="#0a0e16">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <title>RT Agent</title>
@@ -12,58 +12,51 @@
 <meta name="apple-mobile-web-app-title" content="RT Agent">
 <style>
   :root{
-    --bg:#f5f7fb; --card:#ffffff; --card2:#eef2f9; --line:#e2e7f0;
-    --text:#0f172a; --muted:#5b667c; --accent:#3f6bff; --accent2:#7b4dff;
-    --danger:#d93848; --shadow:0 8px 24px rgba(15,23,42,0.08);
-    color-scheme: light dark;
-  }
-  @media (prefers-color-scheme: dark){
-    :root{
-      --bg:#0e1220; --card:#161c2e; --card2:#1d2439; --line:#2a334d;
-      --text:#eef2ff; --muted:#9aa6c0; --accent:#6d8bff; --accent2:#9b7bff;
-      --danger:#ff6b7a; --shadow:0 8px 24px rgba(0,0,0,0.35);
-    }
+    --bg:#0a0e16; --card:#111a27; --card2:#172233; --line:#243247;
+    --text:#eef3fb; --muted:#8d9cb5; --accent:#3b82f6; --accent2:#2563eb;
+    --danger:#f87171; --shadow:0 10px 30px rgba(0,0,0,0.35);
+    color-scheme: dark;
   }
   *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
   html,body{margin:0; padding:0; background:var(--bg); color:var(--text);}
   body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Devanagari","Noto Sans",sans-serif; font-size:16px; line-height:1.5; min-height:100dvh; display:flex; flex-direction:column; overscroll-behavior-y:none;}
   [hidden]{display:none !important;}
   button{touch-action:manipulation;}
-  .app{flex:1; width:100%; max-width:720px; margin:0 auto; padding:0 16px; display:flex; flex-direction:column;}
+  .app{flex:1; width:100%; max-width:720px; margin:0 auto; padding:0 18px; display:flex; flex-direction:column;}
 
   /* top bar */
-  header.top{position:sticky; top:0; z-index:20; background:var(--bg); padding:8px 0; padding-top:calc(8px + env(safe-area-inset-top)); display:flex; align-items:center; gap:4px;}
-  .icon-btn{width:44px; height:44px; border-radius:14px; border:none; background:transparent; color:var(--text); display:flex; align-items:center; justify-content:center; cursor:pointer; padding:0; flex:none;}
+  header.top{position:sticky; top:0; z-index:20; background:var(--bg); border-bottom:1px solid var(--line); margin:0 -18px; padding:10px 12px; padding-top:calc(10px + env(safe-area-inset-top)); display:flex; align-items:center; gap:4px;}
+  .icon-btn{width:44px; height:44px; border-radius:12px; border:none; background:transparent; color:var(--text); display:flex; align-items:center; justify-content:center; cursor:pointer; padding:0; flex:none;}
   .icon-btn:active{background:var(--card2);}
   .icon-btn svg{width:24px; height:24px;}
-  .brand{flex:1; display:flex; align-items:center; justify-content:center; gap:8px; min-width:0;}
-  .logo{width:32px; height:32px; border-radius:9px; background:#fff; object-fit:contain; flex:none; display:block;}
+  .brand{flex:1; display:flex; align-items:center; justify-content:center; gap:10px; min-width:0;}
+  .logo{width:34px; height:34px; border-radius:10px; background:#fff; object-fit:contain; flex:none; display:block; padding:2px;}
   .brand-text{display:flex; align-items:center; gap:6px;}
-  .brand-text h1{font-size:17px; margin:0; font-weight:800; white-space:nowrap;}
-  .ai-badge{background:linear-gradient(135deg,var(--accent),var(--accent2)); color:#fff; font-size:10px; font-weight:800; padding:2px 6px; border-radius:6px; letter-spacing:0.3px;}
+  .brand-text h1{font-size:18px; margin:0; font-weight:800; white-space:nowrap; letter-spacing:0.2px;}
+  .ai-badge{background:var(--accent); color:#fff; font-size:10px; font-weight:800; padding:2px 6px; border-radius:6px; letter-spacing:0.3px;}
   .top-actions{display:flex; align-items:center; gap:2px; flex:none;}
-  .avatar{width:40px; height:40px; border-radius:50%; border:1px solid var(--line); background:#fff; padding:0; overflow:hidden; cursor:pointer; flex:none; display:flex; align-items:center; justify-content:center;}
-  .avatar img{width:100%; height:100%; object-fit:cover; display:block;}
+  .avatar{width:40px; height:40px; border-radius:50%; border:1px solid var(--line); background:#fff; padding:2px; overflow:hidden; cursor:pointer; flex:none; display:flex; align-items:center; justify-content:center;}
+  .avatar img{width:100%; height:100%; object-fit:contain; display:block;}
   .avatar:active{opacity:0.85;}
 
-  section.tab{flex:1; display:flex; flex-direction:column; min-height:0;}
+  section.tab{flex:1; display:flex; flex-direction:column; min-height:0; padding-top:10px;}
   section.tab[hidden]{display:none;}
 
   /* चॅट (होम) */
   .chat-area{flex:1; display:flex; flex-direction:column; min-height:0;}
   .hero{flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:24px 8px 20px;}
-  .hero-logo{width:132px; height:132px; border-radius:28px; background:#fff; object-fit:contain; box-shadow:0 12px 30px rgba(15,23,42,0.14); padding:6px; flex:none; display:block;}
-    .hero-logo[hidden]{display:none !important;}
+  .hero-logo{width:132px; height:132px; border-radius:28px; background:#fff; object-fit:contain; border:1px solid var(--line); box-shadow:var(--shadow); padding:8px; flex:none; display:block;}
+  .hero-logo[hidden]{display:none !important;}
   .hero h2{font-size:26px; margin:22px 0 8px; font-weight:800; letter-spacing:-0.2px;}
   .hero-sub{color:var(--muted); font-size:17px;}
-  .hero-q{color:var(--muted); font-size:14.5px; margin-top:2px;}
+  .hero-q{color:var(--muted); font-size:14.5px; margin-top:4px;}
 
   .chat-list{display:flex; flex-direction:column; gap:12px; padding:8px 0 16px;}
   .msg{display:flex; flex-direction:column;}
   .msg.user{align-items:flex-end;}
   .msg.bot{align-items:flex-start;}
-  .bubble{padding:11px 15px; border-radius:16px; white-space:pre-wrap; word-break:break-word; font-size:15px; line-height:1.55; max-width:100%;}
-  .msg.user .bubble{background:linear-gradient(135deg,var(--accent),var(--accent2)); color:#fff; border-bottom-right-radius:6px; max-width:88%;}
+  .bubble{padding:12px 15px; border-radius:16px; white-space:pre-wrap; word-break:break-word; font-size:15px; line-height:1.55; max-width:100%;}
+  .msg.user .bubble{background:var(--accent); color:#fff; border-bottom-right-radius:6px; max-width:88%;}
   .msg.bot .bubble{background:var(--card); border:1px solid var(--line); border-bottom-left-radius:6px; max-width:94%;}
   .msg.bot.typing .bubble{color:var(--muted); display:flex; align-items:center; gap:5px; min-height:42px;}
   .dot{width:7px; height:7px; border-radius:50%; background:var(--muted); opacity:0.45; animation:blink 1.2s infinite ease-in-out;}
@@ -76,45 +69,49 @@
   .tag{font-size:11px; color:var(--muted); margin-top:4px;}
 
   .composer-wrap{position:sticky; bottom:0; z-index:6; background:var(--bg); padding:8px 0 6px;}
-  .composer-pill{display:flex; align-items:flex-end; gap:6px; background:var(--card); border:1px solid var(--line); border-radius:28px; padding:6px 8px 6px 18px; box-shadow:var(--shadow);}
+  .composer-pill{display:flex; align-items:flex-end; gap:6px; background:var(--card); border:1px solid var(--line); border-radius:26px; padding:6px 8px 6px 18px; box-shadow:var(--shadow);}
   .composer-pill textarea{flex:1; border:none; background:transparent; padding:10px 2px; min-height:40px; max-height:120px; resize:none; font-size:15.5px; line-height:1.45; color:var(--text); font-family:inherit; outline:none;}
   .composer-pill textarea::placeholder{color:var(--muted);}
   .pill-btn{width:44px; height:44px; border-radius:50%; border:none; background:transparent; color:var(--muted); display:flex; align-items:center; justify-content:center; cursor:pointer; flex:none; padding:0;}
   .pill-btn svg{width:22px; height:22px;}
   .pill-btn:active{background:var(--card2);}
   .pill-btn.on{color:var(--accent); background:var(--card2);}
-  .send-btn{width:44px; height:44px; border-radius:50%; border:none; background:linear-gradient(135deg,var(--accent2),var(--accent)); color:#fff; display:flex; align-items:center; justify-content:center; cursor:pointer; flex:none; padding:0;}
-  .send-btn.dim{opacity:0.5;}
+  .send-btn{width:44px; height:44px; border-radius:50%; border:none; background:var(--accent); color:#fff; display:flex; align-items:center; justify-content:center; cursor:pointer; flex:none; padding:0;}
+  .send-btn:active{background:var(--accent2);}
+  .send-btn.dim{opacity:0.45;}
   .send-btn svg{width:20px; height:20px;}
   .send-btn .spinner{width:18px; height:18px; border-radius:50%; border:2px solid rgba(255,255,255,0.35); border-top-color:#fff; animation:spin .8s linear infinite;}
   @keyframes spin{to{transform:rotate(360deg);}}
 
-  footer.foot{color:var(--muted); font-size:12.5px; text-align:center; padding:10px 0 calc(12px + env(safe-area-inset-bottom)); letter-spacing:0.2px;}
+  footer.foot{color:var(--muted); font-size:12.5px; text-align:center; padding:12px 0 calc(14px + env(safe-area-inset-bottom)); letter-spacing:0.2px;}
 
   /* सेटिंग्ज */
-  .card{background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px; margin-bottom:14px;}
-  .card:first-of-type{margin-top:8px;}
-  .card h2{font-size:17px; margin:0 0 10px;}
-  .muted{color:var(--muted); font-size:13px;}
-  label.field{display:block; font-size:13px; color:var(--muted); margin:12px 0 6px;}
+  .card{background:var(--card); border:1px solid var(--line); border-radius:16px; padding:18px; margin-bottom:14px;}
+  .card:first-of-type{margin-top:2px;}
+  .card h2{font-size:17px; margin:0 0 12px; font-weight:800;}
+  .muted{color:var(--muted); font-size:13px; line-height:1.5;}
+  label.field{display:block; font-size:13px; color:var(--muted); margin:14px 0 6px;}
   input[type=text], input[type=url], input[type=password], textarea, select{
     width:100%; background:var(--card2); color:var(--text); border:1px solid var(--line);
     border-radius:12px; padding:12px; font-size:16px; font-family:inherit; outline:none;
   }
   input:focus, textarea:focus, select:focus{border-color:var(--accent);}
-  textarea{min-height:80px; resize:vertical;}
-  .btn{display:inline-flex; align-items:center; justify-content:center; gap:6px; background:linear-gradient(135deg,var(--accent2),var(--accent)); color:#fff; border:none; border-radius:12px; padding:11px 18px; min-height:44px; font-size:15px; font-weight:700; font-family:inherit; cursor:pointer;}
-  .btn:active{opacity:0.9;}
+  textarea{min-height:84px; resize:vertical;}
+  .btn{display:inline-flex; align-items:center; justify-content:center; gap:6px; background:var(--accent); color:#fff; border:none; border-radius:12px; padding:12px 18px; min-height:46px; font-size:15px; font-weight:700; font-family:inherit; cursor:pointer;}
+  .btn:active{background:var(--accent2);}
+  .btn.ghost{background:var(--card2); color:var(--text); border:1px solid var(--line);}
+  .btn.ghost:active{background:var(--line);}
   .btn.small{padding:8px 12px; min-height:36px; font-size:13px; border-radius:10px;}
-  .btn.danger{background:transparent; color:var(--danger); border:1px solid rgba(224,72,87,0.45);}
+  .btn.danger{background:transparent; color:var(--danger); border:1px solid rgba(248,113,113,0.45);}
   .grid2{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
   .empty{color:var(--muted); font-size:13px; padding:10px 0 2px;}
 
   .seg{display:flex; gap:6px; background:var(--card2); border:1px solid var(--line); border-radius:12px; padding:4px;}
   .seg button{flex:1; border:none; background:transparent; color:var(--text); font-family:inherit; font-weight:600; font-size:14.5px; padding:10px 6px; min-height:44px; border-radius:9px; cursor:pointer;}
-  .seg button.active{background:linear-gradient(135deg,var(--accent2),var(--accent)); color:#fff;}
+  .seg button.active{background:var(--accent); color:#fff;}
 
-  .key-item{display:flex; flex-direction:column; gap:6px; background:var(--card2); border:1px solid var(--line); border-radius:12px; padding:10px 12px; margin-top:8px;}
+  .key-form{background:var(--card2); border:1px solid var(--line); border-radius:12px; padding:12px 14px 16px; margin-top:12px;}
+  .key-item{display:flex; flex-direction:column; gap:6px; background:var(--card2); border:1px solid var(--line); border-radius:12px; padding:12px; margin-top:10px;}
   .key-item .kt{display:flex; justify-content:space-between; align-items:center; gap:8px;}
   .key-item .kname{font-weight:700; font-size:14px; word-break:break-word;}
   .key-item .kmeta{color:var(--muted); font-size:12px; word-break:break-all;}
@@ -125,37 +122,39 @@
   .chip-btn.danger{color:var(--danger);}
   .switch{position:relative; display:inline-block; width:44px; height:26px; flex:none;}
   .switch input{opacity:0; width:0; height:0;}
-  .switch span{position:absolute; inset:0; background:#c3ccdd; border-radius:26px; transition:background .15s; cursor:pointer;}
-  .switch span:before{content:""; position:absolute; width:20px; height:20px; left:3px; top:3px; background:#fff; border-radius:50%; transition:transform .15s; box-shadow:0 1px 3px rgba(16,24,40,0.25);}
+  .switch span{position:absolute; inset:0; background:#334155; border-radius:26px; transition:background .15s; cursor:pointer;}
+  .switch span:before{content:""; position:absolute; width:20px; height:20px; left:3px; top:3px; background:#fff; border-radius:50%; transition:transform .15s;}
   .switch input:checked + span{background:var(--accent);}
   .switch input:checked + span:before{transform:translateX(18px);}
 
-  .qa-item{background:var(--card2); border:1px solid var(--line); border-radius:12px; padding:10px 12px; margin-top:8px; display:flex; gap:10px; align-items:flex-start;}
+  .qa-item{background:var(--card2); border:1px solid var(--line); border-radius:12px; padding:12px; margin-top:10px; display:flex; gap:10px; align-items:flex-start;}
   .qa-item .txt{flex:1; min-width:0;}
   .qa-item .qq{font-weight:600; font-size:14px; word-break:break-word;}
   .qa-item .aa{color:var(--muted); font-size:13px; white-space:pre-wrap; word-break:break-word; margin-top:2px;}
-  .add-row{display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:12px;}
+  .add-row{display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:14px;}
 
   /* drawer */
-  .overlay{position:fixed; inset:0; background:rgba(8,12,24,0.5); z-index:40; display:flex;}
-  .drawer{width:80%; max-width:310px; background:var(--card); height:100%; padding:16px 12px; display:flex; flex-direction:column; gap:4px; overflow-y:auto; box-shadow:var(--shadow); animation:slidein .16s ease-out;}
+  .overlay{position:fixed; inset:0; background:rgba(2,6,14,0.68); z-index:40; display:flex;}
+  .drawer{width:82%; max-width:310px; background:var(--card); border-right:1px solid var(--line); height:100%; padding:16px 12px; display:flex; flex-direction:column; gap:4px; overflow-y:auto; box-shadow:var(--shadow); animation:slidein .16s ease-out;}
   @keyframes slidein{from{transform:translateX(-24px); opacity:0.6;} to{transform:translateX(0); opacity:1;}}
-  .drawer-head{display:flex; align-items:center; gap:10px; padding:4px 8px 12px;}
+  .drawer-head{display:flex; align-items:center; gap:10px; padding:4px 8px 14px; border-bottom:1px solid var(--line); margin-bottom:6px;}
   .drawer-head b{font-size:16px; flex:1;}
   .drawer-nav{text-align:left; background:transparent; border:none; color:var(--text); font-family:inherit; font-size:15.5px; font-weight:600; padding:13px 12px; min-height:46px; border-radius:12px; cursor:pointer; display:flex; align-items:center; gap:10px;}
   .drawer-nav:active{background:var(--card2);}
+  .drawer-note{padding:12px; margin-top:auto;}
+  .drawer .foot{padding:8px 0 4px;}
 
-  .toast{position:fixed; left:50%; bottom:96px; transform:translate(-50%,20px); background:#1c2644; color:#eef2ff; border:1px solid #2b3a63; padding:10px 16px; border-radius:999px; font-size:14px; opacity:0; pointer-events:none; transition:opacity .2s, transform .2s; z-index:50; max-width:90vw; text-align:center;}
+  .toast{position:fixed; left:50%; bottom:96px; transform:translate(-50%,20px); background:#1e293b; color:#eef3fb; border:1px solid var(--line); padding:10px 16px; border-radius:999px; font-size:14px; opacity:0; pointer-events:none; transition:opacity .2s, transform .2s; z-index:50; max-width:90vw; text-align:center;}
   .toast.show{opacity:1; transform:translate(-50%,0);}
 </style>
 </head>
 <body>
 <div class="app">
   <header class="top">
-    <button type="button" class="icon-btn" id="menuBtn" aria-label="मेनू">
+    <button type="button" class="icon-btn" id="menuBtn" aria-label="मेनू" data-i18n-aria="ariaMenu">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h12"/></svg>
     </button>
-    <button type="button" class="icon-btn" id="backBtn" aria-label="मागे" hidden>
+    <button type="button" class="icon-btn" id="backBtn" aria-label="मागे" data-i18n-aria="ariaBack" hidden>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>
     </button>
     <div class="brand">
@@ -166,10 +165,10 @@
       </div>
     </div>
     <div class="top-actions" id="topActions">
-      <button type="button" class="icon-btn" id="newChatBtn" aria-label="नवीन चॅट">
+      <button type="button" class="icon-btn" id="newChatBtn" aria-label="नवीन चॅट" data-i18n-aria="ariaNewChat">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5H7a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/><path d="M17.5 4.5a2.1 2.1 0 0 1 3 3L12 16l-4 1 1-4z"/></svg>
       </button>
-      <button type="button" class="avatar" id="profileBtn" aria-label="सेटिंग्ज"><img src="logo.png" alt="RT Agent"></button>
+      <button type="button" class="avatar" id="profileBtn" aria-label="सेटिंग्ज" data-i18n-aria="ariaSettings"><img src="logo.png" alt="RT Agent"></button>
     </div>
   </header>
 
@@ -178,20 +177,20 @@
     <div class="chat-area">
       <div class="hero" id="chatHero">
         <img class="hero-logo" id="heroLogo" src="logo.png" alt="RT Agent">
-        <h2>नमस्कार, मी RT Agent आहे</h2>
-        <div class="hero-sub">तुमचा स्मार्ट AI असिस्टंट</div>
-        <div class="hero-q">मी तुम्हाला कशी मदत करू शकतो?</div>
+        <h2 data-i18n="heroTitle">नमस्कार, मी RT Agent आहे</h2>
+        <div class="hero-sub" data-i18n="heroSub">तुमचा स्मार्ट AI असिस्टंट</div>
+        <div class="hero-q" data-i18n="heroQ">मी तुम्हाला कशी मदत करू शकतो?</div>
       </div>
       <div class="chat-list" id="chatMessages"></div>
     </div>
 
     <div class="composer-wrap">
       <div class="composer-pill">
-        <textarea id="chatInput" rows="1" placeholder="RT Agent ला काहीही विचारा..." aria-label="संदेश"></textarea>
-        <button type="button" class="pill-btn" id="micBtn" aria-label="बोलून विचारा">
+        <textarea id="chatInput" rows="1" placeholder="RT Agent ला काहीही विचारा..." data-i18n-ph="inputPh" aria-label="संदेश" data-i18n-aria="ariaMessage"></textarea>
+        <button type="button" class="pill-btn" id="micBtn" aria-label="बोलून विचारा" data-i18n-aria="ariaMic">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
         </button>
-        <button type="button" class="send-btn dim" id="chatSendBtn" aria-label="पाठवा">
+        <button type="button" class="send-btn dim" id="chatSendBtn" aria-label="पाठवा" data-i18n-aria="ariaSend">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
         </button>
       </div>
@@ -203,65 +202,70 @@
   <section class="tab" id="tab-settings" hidden>
 
     <div class="card">
-      <h2>भाषा</h2>
+      <h2 data-i18n="langTitle">भाषा</h2>
       <div class="seg" id="langSeg" role="group" aria-label="भाषा">
         <button type="button" data-lang="mr">मराठी</button>
         <button type="button" data-lang="hi">हिंदी</button>
         <button type="button" data-lang="en">English</button>
       </div>
-      <div class="muted" style="margin-top:8px;">उत्तरं आणि आवाज याच भाषेत.</div>
+      <div class="muted" style="margin-top:10px;" data-i18n="langHint">उत्तरं आणि आवाज याच भाषेत.</div>
     </div>
 
     <div class="card">
-      <h2>API की</h2>
-      <div class="muted">तुमची स्वतःची की जोडा. की असेल तर उत्तरं त्यातून येतात, नसेल तर शिकवलेल्यांतून. 20 पर्यंत की — पहिली चालली नाही तर पुढची वापरली जाते. की फक्त या फोनमध्ये राहते.</div>
-
-      <label class="field" for="keyPreset">प्रोव्हायडर</label>
-      <select id="keyPreset">
-        <option value="">— स्वतः भरा —</option>
-        <option value="openai">OpenAI</option>
-        <option value="openrouter">OpenRouter</option>
-        <option value="groq">Groq</option>
-        <option value="deepseek">DeepSeek</option>
-        <option value="gemini">Google Gemini</option>
-        <option value="mistral">Mistral</option>
-        <option value="together">Together AI</option>
-      </select>
-
-      <div class="grid2">
-        <div>
-          <label class="field" for="keyLabel">नाव</label>
-          <input type="text" id="keyLabel" placeholder="उदा. OpenAI" autocomplete="off">
-        </div>
-        <div>
-          <label class="field" for="keyModel">Model</label>
-          <input type="text" id="keyModel" placeholder="उदा. gpt-4o-mini" autocomplete="off" autocapitalize="off" spellcheck="false">
-        </div>
-      </div>
-      <label class="field" for="keyBaseUrl">Base URL</label>
-      <input type="url" id="keyBaseUrl" placeholder="https://api.openai.com/v1" autocomplete="off" autocapitalize="off" spellcheck="false">
-      <label class="field" for="keyValue">API Key</label>
-      <input type="password" id="keyValue" placeholder="sk-..." autocomplete="off">
+      <h2 data-i18n="keysTitle">API की</h2>
+      <div class="muted" data-i18n="keysDesc">तुमची स्वतःची की जोडा. की असेल तर उत्तरं त्यातून येतात, नसेल तर शिकवलेल्यांतून. 20 पर्यंत की — पहिली चालली नाही तर पुढची वापरली जाते. की फक्त या फोनमध्ये राहते.</div>
 
       <div class="add-row">
-        <button type="button" class="btn" id="keyAddBtn">की जोडा</button>
+        <button type="button" class="btn" id="keyAddBtn" data-i18n="addKey">की टाका</button>
         <span class="muted" id="keyCount">0 / 20 की</span>
+      </div>
+
+      <div class="key-form" id="keyForm" hidden>
+        <label class="field" for="keyPreset" data-i18n="provider">प्रोव्हायडर</label>
+        <select id="keyPreset">
+          <option value="" data-i18n="pickProvider">— प्रोव्हायडर निवडा —</option>
+          <option value="openai">OpenAI</option>
+          <option value="openrouter">OpenRouter</option>
+          <option value="groq">Groq</option>
+          <option value="deepseek">DeepSeek</option>
+          <option value="gemini">Google Gemini</option>
+          <option value="mistral">Mistral</option>
+          <option value="together">Together AI</option>
+          <option value="custom" data-i18n="customProvider">— स्वतः भरा —</option>
+        </select>
+
+        <div id="keyCustom" hidden>
+          <label class="field" for="keyLabel" data-i18n="labelName">नाव</label>
+          <input type="text" id="keyLabel" placeholder="उदा. OpenAI" data-i18n-ph="phName" autocomplete="off">
+          <label class="field" for="keyModel" data-i18n="labelModel">Model</label>
+          <input type="text" id="keyModel" placeholder="उदा. gpt-4o-mini" data-i18n-ph="phModel" autocomplete="off" autocapitalize="off" spellcheck="false">
+          <label class="field" for="keyBaseUrl" data-i18n="labelBaseUrl">Base URL</label>
+          <input type="url" id="keyBaseUrl" placeholder="https://api.openai.com/v1" data-i18n-ph="phBaseUrl" autocomplete="off" autocapitalize="off" spellcheck="false">
+        </div>
+
+        <label class="field" for="keyValue" data-i18n="labelKey">API Key</label>
+        <input type="password" id="keyValue" placeholder="sk-..." autocomplete="off">
+
+        <div class="add-row">
+          <button type="button" class="btn" id="keySaveBtn" data-i18n="save">साठवा</button>
+          <button type="button" class="btn ghost" id="keyCancelBtn" data-i18n="cancel">रद्द करा</button>
+        </div>
       </div>
 
       <div id="keyList"></div>
     </div>
 
     <div class="card">
-      <h2>शिकवलेलं</h2>
-      <div class="muted">API की नसेल तेव्हा उत्तरं यातून येतात. प्रश्न जसा लिहाल तसाच विचारा — उदा. “नमस्कार” लिहिलं की याचं उत्तर येईल.</div>
-      <div class="muted" id="qaCount" style="margin-top:8px;">एकूण 0</div>
+      <h2 data-i18n="qaTitle">शिकवलेलं</h2>
+      <div class="muted" data-i18n="qaDesc">API की नसेल तेव्हा उत्तरं यातून येतात. प्रश्न जसा लिहाल तसाच विचारा — उदा. “नमस्कार” लिहिलं की याचं उत्तर येईल.</div>
+      <div class="muted" id="qaCount" style="margin-top:10px;">एकूण 0</div>
 
-      <label class="field" for="qaNewQ">प्रश्न</label>
-      <input type="text" id="qaNewQ" placeholder="उदा. नमस्कार" autocomplete="off">
-      <label class="field" for="qaNewA">उत्तर</label>
-      <textarea id="qaNewA" placeholder="याचं उत्तर इथे लिहा"></textarea>
-      <div style="margin-top:12px;">
-        <button type="button" class="btn" id="qaSaveBtn">साठवा</button>
+      <label class="field" for="qaNewQ" data-i18n="qaQ">प्रश्न</label>
+      <input type="text" id="qaNewQ" placeholder="उदा. नमस्कार" data-i18n-ph="phQ" autocomplete="off">
+      <label class="field" for="qaNewA" data-i18n="qaA">उत्तर</label>
+      <textarea id="qaNewA" placeholder="याचं उत्तर इथे लिहा" data-i18n-ph="phA"></textarea>
+      <div style="margin-top:14px;">
+        <button type="button" class="btn" id="qaSaveBtn" data-i18n="qaSave">साठवा</button>
       </div>
 
       <div id="qaList" style="margin-top:10px;"></div>
@@ -272,23 +276,24 @@
 </div>
 
 <div class="overlay" id="drawerOverlay" hidden>
-  <div class="drawer" id="drawer" role="dialog" aria-label="मेनू">
+  <div class="drawer" id="drawer" role="dialog" aria-label="मेनू" data-i18n-aria="ariaDrawer">
     <div class="drawer-head">
       <img class="logo" src="logo.png" alt="RT Agent">
       <b>RT Agent</b>
-      <button type="button" class="icon-btn" id="drawerCloseBtn" aria-label="बंद करा">
+      <button type="button" class="icon-btn" id="drawerCloseBtn" aria-label="बंद करा" data-i18n-aria="ariaClose">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
       </button>
     </div>
-    <button type="button" class="drawer-nav" data-nav="chat">चॅट</button>
-    <button type="button" class="drawer-nav" data-nav="settings">सेटिंग्ज</button>
-    <a class="drawer-nav" href="https://usagaminghubcom-oss.github.io/rt-agent/qa.html" style="text-decoration:none;">प्रश्न-उत्तर</a>
-    <div class="muted" style="padding:12px;">तुमची की, चॅट आणि शिकवलेलं फक्त या फोनमध्येच राहतं.</div>
+    <button type="button" class="drawer-nav" data-nav="chat" data-i18n="navChat">चॅट</button>
+    <button type="button" class="drawer-nav" data-nav="settings" data-i18n="navSettings">सेटिंग्ज</button>
+    <a class="drawer-nav" href="https://usagaminghubcom-oss.github.io/rt-agent/qa.html" style="text-decoration:none;" data-i18n="navQa">प्रश्न-उत्तर</a>
+    <div class="muted drawer-note" data-i18n="drawerNote">तुमची की, चॅट आणि शिकवलेलं फक्त या फोनमध्येच राहतं.</div>
+    <footer class="foot">Made by Rohan Thakare</footer>
   </div>
 </div>
 
 <div class="toast" id="toast"></div>
 
-<script src="app-core.js?v=3"></script>
+<script src="app-core.js?v=4"></script>
 </body>
 </html>
